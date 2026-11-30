@@ -56,7 +56,6 @@ Desktop). The target Windows PC still needs Python + tkinter.
 - `scratch_lite` — Linux executable launcher
 - `scratch_lite.py` — the app (original tkinter GUI, Rust VM backend)
 - `scratch_lite.desktop` — Linux desktop entry
-- `scratch_bridge.py` — (removed; ctypes bridge merged into scratch_lite.py)
 - `scratch_rt/` — Rust bytecode compiler + VM (`Cargo.toml`, `src/lib.rs`)
 - `build_exe.py` — PyInstaller builder (run on Windows)
 - `setup.nsi` — NSIS installer script (Linux)

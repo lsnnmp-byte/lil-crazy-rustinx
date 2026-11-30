@@ -4,16 +4,13 @@ Scratch-Lite v3.0 — lightweight, bloat-free Scratch-like visual
 programming environment.
 
 Original tkinter GUI + core logic unchanged. Execution backend swapped to a
-small Rust bytecode VM (scratch_rt/target/release/libscratch_rt.so) via ctypes;
-falls back to the built-in Python interpreter if the shared library is absent.
+small Rust bytecode VM via ctypes; falls back to the built-in Python
+interpreter if the shared library is absent.
 
 Single file, stdlib tkinter only, target well under 20 MB.
 
 Run:
     python3 scratch_lite.py
-
-Build Rust backend:
-    cd scratch_rt && cargo build --release   # -> target/release/libscratch_rt.so
 
 Build Windows .exe (on Windows):
     pip install pyinstaller
@@ -117,14 +114,12 @@ class RustVM:
         return True
 
     def register_hosts(self, callbacks):
-        """callbacks: dict idx -> CFUNCTYPE"""
         self._hosts = []
         for idx, cb in sorted(callbacks.items()):
             self._hosts.append(cb)
             self.lib.scratch_set_host(idx, cb)
 
     def compile(self, blocks):
-        """blocks: list of (opcode, arg). Returns code ptr."""
         n = len(blocks)
         Arr = self._Block * n
         arr = Arr(*(self._Block(op, arg) for op, arg in blocks))
@@ -609,7 +604,6 @@ class ScratchLite(tk.Tk):
         return (0, 0)
 
     def _collect_ops(self, start):
-        """Linearise a block stack into VM opcodes. Repeat expands inline."""
         ops = []
         b = start
         while b is not None:
@@ -632,7 +626,6 @@ class ScratchLite(tk.Tk):
         return ops
 
     def _run_stack_interp(self, start):
-        # Built-in interpreter fallback (core logic unchanged)
         b = start
         while b and self.running and not self.sprite._stop:
             nxt, wait = b.execute(self.sprite)
@@ -660,7 +653,6 @@ class ScratchLite(tk.Tk):
                     time.sleep(0.02)
             b = nxt
 
-    # ----- run (Rust VM backend, interpreter fallback) -----
     def run_green_flag(self):
         if self.running:
             return
@@ -748,7 +740,6 @@ class ScratchLite(tk.Tk):
 
 # ---------------------------------------------------------------------------
 # Block catalog (core labels unchanged)
-#   (category, label, execute_fn_or_None)
 # ---------------------------------------------------------------------------
 BLOCK_CATALOG = [
     ("events",  "when green flag clicked",  None),

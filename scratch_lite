@@ -1,7 +1,6 @@
 #!/bin/sh
 # Scratch-Lite v3.0 — Linux executable launcher
-# Runs the tkinter app directly (no binary compilation possible on this
-# Linux Python, which lacks --enable-shared for PyInstaller).
+# Runs the tkinter app directly.
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 exec python3 "$SCRIPT_DIR/scratch_lite.py" "$@"

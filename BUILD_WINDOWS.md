@@ -13,13 +13,14 @@ build_exe.py
 ```
 
 `setup.bat` does everything automatically:
-1. Downloads & installs **Git** (if missing)
-2. **Clones** the repo from `REPO_URL` (edit it in `setup.bat`)
-3. Downloads & installs **Python** (if missing)
-4. Installs **PyInstaller**
-5. **Builds `dist\ScratchLite.exe`** — self-contained, one-file, ~15–25 MB
-6. Creates a **git release tag `v3.0.0`** and pushes it
-7. Optionally builds **`installer\ScratchLite-Setup-3.0.exe`** via Inno Setup
+1. Copies source files from beside the bat
+2. Downloads & installs **Git** (if missing)
+3. Inits git repo + adds your remote
+4. Downloads & installs **Python** (if missing)
+5. Installs **PyInstaller**
+6. **Builds `dist\ScratchLite.exe`** — self-contained, one-file, ~15–25 MB
+7. Creates a **git release tag `v3.0.0`** and pushes it
+8. Optionally builds **`installer\ScratchLite-Setup-3.0.exe`** via Inno Setup
    (Start Menu + Desktop shortcuts)
 
 ## What you get

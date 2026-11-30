@@ -1,15 +1,12 @@
 #!/usr/bin/env python3
-"""
-Build Scratch-Lite v3.0 into a single-file executable with PyInstaller.
+"""Build Scratch-Lite into a single-file executable with PyInstaller.
 
 Run on Windows to produce a real .exe:
 
     python build_exe.py   -> dist/ScratchLite.exe
 
-On Linux this produces a Linux binary (PyInstaller cannot cross-compile a
-Windows .exe from Linux without a Windows toolchain/wine). For a Windows .exe,
-copy scratch_lite.py + build_exe.py to a Windows machine and run the same
-command.
+On Linux this produces a Linux binary (PyInstaller cannot cross-compile to
+Windows .exe from Linux without a Windows toolchain/wine).
 """
 
 import subprocess

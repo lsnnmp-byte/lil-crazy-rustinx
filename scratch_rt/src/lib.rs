@@ -35,7 +35,6 @@ pub extern "C" fn scratch_compile(blocks: *const Block, n: usize) -> *mut u8 {
         return std::ptr::null_mut();
     }
     let slice = unsafe { slice::from_raw_parts(blocks, n) };
-    // Pre-allocate with capacity, copy blocks, append terminator
     let mut code: Vec<Block> = Vec::with_capacity(n + 1);
     code.extend_from_slice(slice);
     code.push(Block { opcode: OP_END, arg: 0 });
@@ -48,7 +47,6 @@ pub extern "C" fn scratch_run(code: *mut u8) {
     if code.is_null() {
         return;
     }
-    // Borrow only — do NOT consume. Caller owns free via scratch_free.
     let vm = unsafe { &* (code as *mut Vec<Block>) };
     for b in vm.iter() {
         match b.opcode {
@@ -57,10 +55,7 @@ pub extern "C" fn scratch_run(code: *mut u8) {
             OP_GOTO => unsafe { if let Some(f) = HOSTS[2] { f(b.arg); } }
             OP_SAY => unsafe { if let Some(f) = HOSTS[3] { f(b.arg); } }
             OP_WAIT => unsafe { if let Some(f) = HOSTS[4] { f(b.arg); } }
-            OP_REPEAT => {
-                // Repeat is expanded on the Python side before compile.
-                // If reached as a single block, just skip.
-            }
+            OP_REPEAT => {}
             OP_END | OP_NOP => {}
             _ => {}
         }

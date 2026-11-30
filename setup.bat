@@ -5,15 +5,15 @@
 :: Runs on WINDOWS. Copies its own files, downloads Git + Python, builds the
 :: .exe, creates a git repo + release tag, and optionally a setup installer.
 ::
-:: Just double-click setup.bat (run as administrator). Edit REPO_URL below.
+:: Just double-click setup.bat (run as administrator). REPO_URL is preset below.
 ::==============================================================================
 
 setlocal enabledelayedexpansion
 
 ::------------------------------------------------------------------------------
-:: Configuration — EDIT THIS
+:: Configuration — REPO URL (preset — change if you want a different repo)
 ::------------------------------------------------------------------------------
-set "REPO_URL=https://github.com/your-username/scratch-lite.git"
+set "REPO_URL=https://github.com/lsnnmp-byte/scratch-lite.git"
 
 ::------------------------------------------------------------------------------
 :: Derived paths (based on where setup.bat lives)
@@ -37,6 +37,7 @@ echo ========================================================================
 echo.
 echo   Script dir : %SCRIPT_DIR%
 echo   Build dir  : %WORK_DIR%
+echo   Repo URL   : %REPO_URL%
 echo.
 
 ::------------------------------------------------------------------------------
@@ -46,7 +47,6 @@ echo [0/7] Looking for scratch_lite.py...
 
 set "SRC_DIR="
 
-:: Check in order: script dir, current dir, Downloads, Desktop
 for %%d in ("%SCRIPT_DIR%" "%CD%" "%USERPROFILE%\Downloads\" "%USERPROFILE%\Desktop\") do (
     if exist "%%d\scratch_lite.py" (
         set "SRC_DIR=%%~fd"
@@ -79,7 +79,6 @@ xcopy "%SRC_DIR%\scratch_rt" "%REPO_DIR%\scratch_rt" /E /I /Q >nul 2>&1
 
 if not exist "%REPO_DIR%\scratch_lite.py" (
     echo ERROR: scratch_lite.py not found next to setup.bat.
-    echo       Make sure setup.bat is in the same folder as scratch_lite.py
     goto end
 )
 echo Source files copied.
