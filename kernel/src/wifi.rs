@@ -108,21 +108,12 @@ impl WifiDriver for VirtualWifi {
     }
 }
 
-fn wifi_info(msg: &str) {
-    use crate::vga::Writer;
-    let mut w = Writer::new();
-    w.write_str("[wifi] ");
-    w.write_str(msg);
-    w.write_str("\n");
+fn wifi_info(_msg: &str) {
+    // Graphics mode: no text output available yet
 }
 
-fn wifi_info_fixed(prefix: &str, suffix: &str) {
-    use crate::vga::Writer;
-    let mut w = Writer::new();
-    w.write_str("[wifi] ");
-    w.write_str(prefix);
-    w.write_str(suffix);
-    w.write_str("\n");
+fn wifi_info_fixed(_prefix: &str, _suffix: &str) {
+    // Graphics mode: no text output available yet
 }
 
 pub static mut WIFI: Option<VirtualWifi> = None;

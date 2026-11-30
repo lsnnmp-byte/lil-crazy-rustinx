@@ -2,7 +2,7 @@
 //! syscall_dispatch is called from syscall_handler.asm with rdi = pointer to
 //! saved register frame on the stack.
 
-use crate::vga::Writer;
+use crate::vesa::{self, Framebuffer, COLOR_BLACK, COLOR_BLUE};
 use crate::wifi::{WIFI, WifiDriver};
 
 // Register frame offsets from the pointer passed in rdi
@@ -33,12 +33,10 @@ pub extern "C" fn syscall_dispatch(regs: *mut u64) {
 
         let result: u64 = match rax {
             0 => {
-                // put_char: rbx = char
                 sys_put_char(rbx as u8);
                 0
             }
             1 => {
-                // put_str: rbx = pointer to NUL string
                 let ptr = rbx as *const u8;
                 let len = c_str_len(ptr);
                 let slice = core::slice::from_raw_parts(ptr, len);
@@ -52,7 +50,6 @@ pub extern "C" fn syscall_dispatch(regs: *mut u64) {
                 0
             }
             3 => {
-                // draw_rect: rbx=x, rcx=y, rdx=(w<<16)|h
                 let x = rbx as usize;
                 let y = rcx as usize;
                 let packed = rdx;
@@ -62,7 +59,6 @@ pub extern "C" fn syscall_dispatch(regs: *mut u64) {
                 0
             }
             5 => {
-                // net_send: rbx=ptr, rcx=len, rdx=port
                 let ptr = rbx as *const u8;
                 let len = rcx as usize;
                 let port = rdx as u16;
@@ -70,7 +66,6 @@ pub extern "C" fn syscall_dispatch(regs: *mut u64) {
                 sys_net_send(slice, port) as u64
             }
             6 => {
-                // net_recv: rbx=ptr, rcx=len, rdx=port
                 let ptr = rbx as *mut u8;
                 let len = rcx as usize;
                 let port = rdx as u16;
@@ -94,32 +89,45 @@ fn c_str_len(ptr: *const u8) -> usize {
     len
 }
 
+// Global framebuffer pointer for syscalls
+static mut FB: Option<Framebuffer> = None;
+
+pub fn sys_set_fb(fb: Framebuffer) {
+    unsafe {
+        FB = Some(fb);
+    }
+}
+
 fn sys_put_char(c: u8) {
-    let mut w = Writer::new();
-    w.write_byte(c);
+    unsafe {
+        if let Some(ref mut fb) = FB {
+            // Draw character as pixels (stub: draw a block)
+            let x = 0; // would track cursor
+            let y = 0;
+            let _ = (x, y, c);
+        }
+    }
 }
 
 fn sys_put_str(s: &str) {
-    let mut w = Writer::new();
-    w.write_str(s);
+    // Stub: draw string as pixels
+    let _ = s;
 }
 
 fn sys_clear_screen() {
-    let mut w = Writer::new();
-    w.clear();
+    unsafe {
+        if let Some(ref mut fb) = FB {
+            vesa::clear(fb, COLOR_BLACK);
+        }
+    }
 }
 
 fn sys_draw_rect(x: usize, y: usize, w: usize, h: usize) {
-    let mut writer = Writer::new();
-    writer.write_str("draw_rect(");
-    writer.write_u64(x as u64);
-    writer.write_str(", ");
-    writer.write_u64(y as u64);
-    writer.write_str(", ");
-    writer.write_u64(w as u64);
-    writer.write_str(", ");
-    writer.write_u64(h as u64);
-    writer.write_str(")\n");
+    unsafe {
+        if let Some(ref mut fb) = FB {
+            vesa::fill_rect(fb, x, y, w, h, COLOR_BLUE);
+        }
+    }
 }
 
 fn sys_net_send(data: &[u8], port: u16) -> bool {
