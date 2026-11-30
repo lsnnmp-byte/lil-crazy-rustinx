@@ -40,17 +40,42 @@ echo   Build dir  : %WORK_DIR%
 echo.
 
 ::------------------------------------------------------------------------------
-:: Step 0: Copy source files from bat location
+:: Step 0: Copy source files (search for scratch_lite.py)
 ::------------------------------------------------------------------------------
-echo [0/7] Copying source files from %SCRIPT_DIR%...
+echo [0/7] Looking for scratch_lite.py...
+
+set "SRC_DIR="
+
+:: Check in order: script dir, current dir, Downloads, Desktop
+for %%d in ("%SCRIPT_DIR%" "%CD%" "%USERPROFILE%\Downloads\" "%USERPROFILE%\Desktop\") do (
+    if exist "%%d\scratch_lite.py" (
+        set "SRC_DIR=%%~fd"
+        goto found_source
+    )
+)
+
+:found_source
+if not defined SRC_DIR (
+    echo ERROR: scratch_lite.py not found anywhere.
+    echo       Place setup.bat in the same folder as scratch_lite.py, OR
+    echo       copy scratch_lite.py to one of:
+    echo         - %SCRIPT_DIR%
+    echo         - %CD%
+    echo         - %USERPROFILE%\Downloads\
+    echo         - %USERPROFILE%\Desktop\
+    goto end
+)
+
+echo   Found scratch_lite.py in: %SRC_DIR%
+
 if not exist "%WORK_DIR%" mkdir "%WORK_DIR%"
 if exist "%REPO_DIR%" rmdir /s /q "%REPO_DIR%"
 mkdir "%REPO_DIR%"
 
-copy "%SCRIPT_DIR%scratch_lite.py" "%REPO_DIR%\" >nul 2>&1
-copy "%SCRIPT_DIR%build_exe.py" "%REPO_DIR%\" >nul 2>&1
-copy "%SCRIPT_DIR%setup.iss" "%REPO_DIR%\" >nul 2>&1
-xcopy "%SCRIPT_DIR%scratch_rt" "%REPO_DIR%\scratch_rt" /E /I /Q >nul 2>&1
+copy "%SRC_DIR%\scratch_lite.py" "%REPO_DIR%\" >nul 2>&1
+copy "%SRC_DIR%\build_exe.py" "%REPO_DIR%\" >nul 2>&1
+copy "%SRC_DIR%\setup.iss" "%REPO_DIR%\" >nul 2>&1
+xcopy "%SRC_DIR%\scratch_rt" "%REPO_DIR%\scratch_rt" /E /I /Q >nul 2>&1
 
 if not exist "%REPO_DIR%\scratch_lite.py" (
     echo ERROR: scratch_lite.py not found next to setup.bat.

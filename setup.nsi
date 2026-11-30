@@ -1,4 +1,4 @@
-; Scratch-Lite v3.0 — Windows setup installer (NSIS)
+; Scratch-Lite v3.0 — NSIS installer script
 ; Built on Linux with makensis — no Wine needed.
 ; Build: makensis setup.nsi   ->  scratch_lite_setup_3.0.exe
 ;
@@ -26,14 +26,12 @@ Section "MainSection" SEC01
     SetOutPath "$INSTDIR\scratch_rt"
     File /r "scratch_rt\*"
 
-    ; First-run note about Python requirement
     WriteRegStr HKLM "Software\${APP_NAME}" "" "$INSTDIR"
     WriteRegStr HKLM "Software\${APP_NAME}" "Version" "${APP_VERSION}"
     WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP_NAME}" "DisplayName" "${APP_NAME} ${APP_VERSION}"
     WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP_NAME}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
     WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP_NAME}" "Publisher" "${APP_PUBLISHER}"
 
-    ; Shortcuts
     CreateShortCut "$SMPROGRAMS\${APP_NAME}\${APP_NAME}.lnk" "$INSTDIR\scratch_lite.py" "" "$INSTDIR" 0
     CreateShortCut "$DESKTOP\${APP_NAME}.lnk" "$INSTDIR\scratch_lite.py" "" "$INSTDIR" 0
 SectionEnd

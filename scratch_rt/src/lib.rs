@@ -58,14 +58,13 @@ pub extern "C" fn scratch_run(code: *mut u8) {
             OP_SAY => unsafe { if let Some(f) = HOSTS[3] { f(b.arg); } }
             OP_WAIT => unsafe { if let Some(f) = HOSTS[4] { f(b.arg); } }
             OP_REPEAT => {
-                // Repeat is handled by Python side (expands repeat blocks before compile)
-                // If reached here as a single block, just run its arg once as a no-op guard
+                // Repeat is expanded on the Python side before compile.
+                // If reached as a single block, just skip.
             }
             OP_END | OP_NOP => {}
             _ => {}
         }
     }
-    // vm dropped here frees the Vec
 }
 
 #[no_mangle]

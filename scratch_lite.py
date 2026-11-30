@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """
-Scratch-Lite v3.0 — lightweight, bloat-free Scratch-like visual programming.
+Scratch-Lite v3.0 — lightweight, bloat-free Scratch-like visual
+programming environment.
 
 Original tkinter GUI + core logic unchanged. Execution backend swapped to a
 small Rust bytecode VM (scratch_rt/target/release/libscratch_rt.so) via ctypes;
@@ -144,7 +145,7 @@ class RustVM:
 
 
 # ---------------------------------------------------------------------------
-# Sprite (unchanged core logic)
+# Sprite (core logic unchanged)
 # ---------------------------------------------------------------------------
 class Sprite:
     def __init__(self, canvas, cx, cy):
@@ -246,7 +247,7 @@ class Sprite:
 
 
 # ---------------------------------------------------------------------------
-# Live block (unchanged core logic: drag, snap, delete)
+# Live block (core logic unchanged: drag, snap, delete)
 # ---------------------------------------------------------------------------
 class Block:
     counter = 0

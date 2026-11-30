@@ -20,9 +20,9 @@ environment**.
 python3 scratch_lite.py
 ```
 
-Requires `tkinter` and a display. The Rust backend
-(`scratch_rt/target/release/libscratch_rt.so`) is optional; if absent,
-the app runs the original interpreter.
+Requires `tkinter` (present in most Python builds) and a display. The
+Rust backend (`scratch_rt/target/release/libscratch_rt.so`) is optional;
+if absent, the app runs the original interpreter.
 
 ## Build Rust backend
 
@@ -57,9 +57,10 @@ Desktop). The target Windows PC still needs Python + tkinter.
 - `scratch_lite.py` — the app (original tkinter GUI, Rust VM backend)
 - `scratch_lite.desktop` — Linux desktop entry
 - `scratch_bridge.py` — (removed; ctypes bridge merged into scratch_lite.py)
-- `scratch_rt/` — Rust bytecode compiler + VM
-- `build_exe.py` — PyInstaller builder (Windows)
+- `scratch_rt/` — Rust bytecode compiler + VM (`Cargo.toml`, `src/lib.rs`)
+- `build_exe.py` — PyInstaller builder (run on Windows)
 - `setup.nsi` — NSIS installer script (Linux)
-- `setup.iss` — (not present; Inno Setup script for Windows, see BUILD_WINDOWS.md)
+- `setup.iss` — Inno Setup installer script (Windows)
+- `setup.bat` — Windows setup builder (self-copying, builds .exe + git tag)
 - `BUILD_WINDOWS.md` — how to build the self-contained .exe on Windows
 - `README_SCRATCH_LITE.md` — this file
