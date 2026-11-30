@@ -27,7 +27,7 @@ start:
     mov es, ax
     xor bx, bx                    ; ES:BX = 0x200000
     mov ah, 0x02                  ; read sectors
-    mov al, 64                    ; sectors to read (32 KiB)
+    mov al, 128                   ; sectors to read (64 KiB: kernel + ramdisk)
     mov ch, 0                     ; cylinder 0
     mov cl, 2                     ; start sector 2
     mov dh, 0                     ; head 0

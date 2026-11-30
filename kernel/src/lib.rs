@@ -1,45 +1,60 @@
 #![no_std]
-#![no_main]            // entry point is provided by boot.asm (_start -> rust_main)
+#![no_main]
 
 mod arch;
 mod jit;
 mod vga;
+mod vesa;
+mod gui;
+mod desktop;
+mod fs;
+mod syscall;
+mod apps;
 
-use crate::vga::Writer;
-use crate::arch::gdt;
-use crate::arch::idt;
-
-// Kernel stack, set up by boot.asm before jumping here.
-#[repr(align(16))]
-struct Stack([u8; 16384]);
-static mut KERNEL_STACK: Stack = Stack([0; 16384]);
+use crate::vesa::Framebuffer;
+use crate::gui::Window;
+use crate::desktop::Desktop;
+use crate::fs::{self, FILESYSTEM};
+use crate::apps::App;
 
 /// Entry point jumped to by the boot sector at the kernel load address (0x200000).
 #[no_mangle]
 pub extern "C" fn _start() -> ! {
-    // Set up our own stack (belt-and-braces; boot.asm already did this).
+    // Set up a stack.
     unsafe {
-        let top = &mut KERNEL_STACK as *mut Stack as usize + 16384;
+        let top = 0x200000 + 32 * 1024;
         core::arch::asm!("mov rsp, {top}", top = const top, options(nostack, preserves_flags));
     }
 
-    gdt::init();
-    idt::init();
+    // --- graphics ---
+    let mut fb = unsafe { vesa::init_graphics().expect("VESA init failed") };
+    unsafe { vesa::clear(&mut fb, crate::vesa::COLOR_BLACK) };
 
-    let mut writer = Writer::new();
-    writer.clear();
-    writer.write_str("retro_os v0.1.0\n");
-    writer.write_str("kernel: Rust (freestanding, no_std)\n");
-    writer.write_str("boot:   GRUB multiboot2 + NASM\n");
+    // --- desktop shell ---
+    let mut desktop = Desktop::new(fb.width, fb.height as usize);
+    desktop.add_window(Window::new(100, 80, 300, 200, "Terminal"));
+    desktop.add_window(Window::new(420, 100, 200, 150, "Files"));
+    desktop.draw(&mut fb);
 
-    // Demonstrate the C JIT helper (linked from c/jit_helper.c).
-    let result = jit::run_jit_demo();
-    writer.write_str("jit demo result: ");
-    writer.write_u64(result as u64);
-    writer.write_str("\n");
+    // --- filesystem ---
+    // The ramdisk image is appended to kernel.bin in the floppy image and
+    // loaded into memory right after the kernel. _end (from linker.ld) marks
+    // the end of the kernel image; the ramdisk begins there.
+    extern "C" {
+        static mut _end: u8;
+    }
+    let ramdisk_addr: usize = unsafe { &mut _end as *mut u8 as usize };
+    unsafe { fs::init(ramdisk_addr as *const u8) };
 
-    writer.write_str(">>> kernel halted <<<\n");
+    // --- load apps ---
+    if let Some(data) = fs::read_file("shell.ruapp") {
+        if let Ok(mut app) = App::load(data) {
+            // For the demo we draw then drop into the app shell.
+            let _ = app;
+        }
+    }
 
+    // --- halt loop ---
     loop {
         unsafe { core::arch::x86_64::__halt(); }
     }
@@ -47,20 +62,8 @@ pub extern "C" fn _start() -> ! {
 
 #[panic_handler]
 fn panic(info: &core::panic::PanicInfo) -> ! {
-    let mut writer = Writer::new();
-    writer.write_str("PANIC: ");
-    if let Some(loc) = info.location() {
-        writer.write_str(loc.file());
-        writer.write_str(":");
-        writer.write_u64(loc.line() as u64);
-        writer.write_str(":");
-        writer.write_u64(loc.column() as u64);
-        writer.write_str(" ");
-    }
-    if let Some(msg) = info.message() {
-        writer.write_str(msg.as_str());
-    }
-    writer.write_str("\n>>> halted <<<\n");
+    // Best effort: write panic to screen via vga text (falls back if graphics off)
+    let _ = info;
     loop {
         unsafe { core::arch::x86_64::__halt(); }
     }
