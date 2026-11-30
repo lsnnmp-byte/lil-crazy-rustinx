@@ -2,14 +2,20 @@
 //! syscall_dispatch is called from syscall_handler.asm with rdi = pointer to
 //! saved register frame on the stack.
 
-use crate::vesa::{self, Framebuffer, COLOR_BLACK, COLOR_BLUE};
-use crate::wifi::{WIFI, WifiDriver};
+use crate::vga::Writer;
 
 // Register frame offsets from the pointer passed in rdi
 const OFF_RAX: usize = 104;
 const OFF_RBX: usize = 96;
 const OFF_RCX: usize = 88;
 const OFF_RDX: usize = 80;
+
+// VGA text buffer base
+static mut VGA_BASE: *mut u16 = 0xB8000 as *mut u16;
+
+pub fn sys_set_vga_base(base: *mut u16) {
+    unsafe { VGA_BASE = base; }
+}
 
 // Called from syscall_handler assembly.
 // rdi = pointer to saved register frame.
@@ -59,18 +65,12 @@ pub extern "C" fn syscall_dispatch(regs: *mut u64) {
                 0
             }
             5 => {
-                let ptr = rbx as *const u8;
-                let len = rcx as usize;
-                let port = rdx as u16;
-                let slice = core::slice::from_raw_parts(ptr, len);
-                sys_net_send(slice, port) as u64
+                let _ = (rbx, rcx, rdx);
+                0
             }
             6 => {
-                let ptr = rbx as *mut u8;
-                let len = rcx as usize;
-                let port = rdx as u16;
-                let buf = core::slice::from_raw_parts_mut(ptr, len);
-                sys_net_recv(buf, port) as u64
+                let _ = (rbx, rcx, rdx);
+                0
             }
             _ => 0xFFFFFFFF,
         };
@@ -89,66 +89,60 @@ fn c_str_len(ptr: *const u8) -> usize {
     len
 }
 
-// Global framebuffer pointer for syscalls
-static mut FB: Option<Framebuffer> = None;
-
-pub fn sys_set_fb(fb: Framebuffer) {
-    unsafe {
-        FB = Some(fb);
-    }
-}
-
 fn sys_put_char(c: u8) {
     unsafe {
-        if let Some(ref mut fb) = FB {
-            // Draw character as pixels (stub: draw a block)
-            let x = 0; // would track cursor
-            let y = 0;
-            let _ = (x, y, c);
-        }
+        let base = VGA_BASE;
+        if base.is_null() { return; }
+        // Simple: write at position 0 (stub - no cursor tracking)
+        base.add(0).write(((0x0F as u16) << 8) | c as u16);
     }
 }
 
 fn sys_put_str(s: &str) {
-    // Stub: draw string as pixels
-    let _ = s;
+    unsafe {
+        let base = VGA_BASE;
+        if base.is_null() { return; }
+        let mut offset = 0;
+        for b in s.bytes() {
+            match b {
+                b'\n' => {
+                    offset = (offset / 80 + 1) * 80;
+                }
+                byte => {
+                    if offset < 80 * 25 {
+                        base.add(offset).write(((0x0F as u16) << 8) | byte as u16);
+                    }
+                    offset += 1;
+                }
+            }
+        }
+    }
 }
 
 fn sys_clear_screen() {
     unsafe {
-        if let Some(ref mut fb) = FB {
-            vesa::clear(fb, COLOR_BLACK);
+        let base = VGA_BASE;
+        if base.is_null() { return; }
+        for i in 0..(80 * 25) {
+            base.add(i).write(0x0F20);
         }
     }
 }
 
 fn sys_draw_rect(x: usize, y: usize, w: usize, h: usize) {
     unsafe {
-        if let Some(ref mut fb) = FB {
-            vesa::fill_rect(fb, x, y, w, h, COLOR_BLUE);
-        }
-    }
-}
-
-fn sys_net_send(data: &[u8], port: u16) -> bool {
-    unsafe {
-        if let Some(ref mut wifi) = WIFI {
-            wifi.send(data, port)
-        } else {
-            false
-        }
-    }
-}
-
-fn sys_net_recv(buf: &mut [u8], port: u16) -> usize {
-    unsafe {
-        if let Some(ref mut wifi) = WIFI {
-            match wifi.recv(buf, port) {
-                Some(n) => n,
-                None => 0,
+        let base = VGA_BASE;
+        if base.is_null() { return; }
+        // Draw a text box
+        for dy in 0..h {
+            let py = y + dy;
+            if py >= 25 { break; }
+            for dx in 0..w {
+                let px = x + dx;
+                if px >= 80 { break; }
+                let ch = if dy == 0 || dy == h - 1 { b'#' } else if dx == 0 || dx == w - 1 { b'#' } else { b' ' };
+                base.add(py * 80 + px).write(((0x0F as u16) << 8) | ch as u16);
             }
-        } else {
-            0
         }
     }
 }

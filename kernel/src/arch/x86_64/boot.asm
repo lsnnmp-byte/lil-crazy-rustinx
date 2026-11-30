@@ -1,10 +1,9 @@
-; boot.asm — from-scratch BIOS bootloader with VESA graphics.
-; No GRUB, no multiboot2.
+; boot.asm — from-scratch BIOS bootloader with VGA text mode.
+; No GRUB, no multiboot2, no VESA (VESA LFB doesn't map to QEMU VNC).
 ; Stage 1 (512 bytes, 0xAA55):
-;   1. VESA: set 640x480@32bpp LFB mode, store FB info at 0x9100
-;   2. Load kernel + RUFS ramdisk from disk sectors (INT 13h) to 0x200000
-;   3. Enter protected mode, then long mode
-;   4. Jump to kernel _start at 0x200000
+;   1. Load kernel + RUFS ramdisk from disk sectors (INT 13h) to 0x200000
+;   2. Enter protected mode, then long mode
+;   3. Jump to kernel _start at 0x200000
 ;
 ; Build: nasm -f bin boot.asm -o boot.bin
 
@@ -23,52 +22,6 @@ start:
     ; announce
     mov si, msg_load
     call print16
-
-    ; ---- VESA: get mode info for 0x118 (buffer at 0x9000) ----
-    mov ax, 0x4F01
-    mov cx, 0x118
-    mov di, 0x9000
-    int 0x10
-    cmp ax, 0x004F
-    jne .vesa_fail
-
-    ; ---- VESA: set mode 0x118 with LFB ----
-    mov ax, 0x4F02
-    mov bx, 0x118 | 0x4000
-    int 0x10
-    cmp ax, 0x004F
-    jne .vesa_fail
-
-    ; ---- store FB info at 0x9100 for the kernel ----
-    ; PhysBasePtr (4 bytes at VESA offset 40) -> 0x9100
-    mov si, 0x9028
-    mov ax, [si]
-    mov [0x9100], ax
-    mov ax, [si+2]
-    mov [0x9102], ax
-
-    ; width (offset 18) -> 0x9104
-    mov ax, [0x9012]
-    mov [0x9104], ax
-
-    ; height (offset 20) -> 0x9106
-    mov ax, [0x9014]
-    mov [0x9106], ax
-
-    ; pitch (offset 16) -> 0x9108
-    mov ax, [0x9010]
-    mov [0x9108], ax
-
-    ; bpp (offset 25) -> 0x910A
-    mov al, [0x9019]
-    mov [0x910A], al
-
-    ; mode flag -> 0x910B (0x01 = graphics mode available)
-    mov byte [0x910B], 0x01
-    jmp .vesa_ok
-.vesa_fail:
-    mov byte [0x910B], 0x00
-.vesa_ok:
 
     ; ---- load kernel + ramdisk from disk to 0x2000:0x0000 ----
     mov ax, 0x2000
@@ -137,7 +90,7 @@ gdt64:
     dw $ - gdt64 - 1
     dq gdt64
 
-msg_load: db "retro_os stage-1: VESA -> long mode -> kernel", 13, 10, 0
+msg_load: db "retro_os stage-1: long mode -> kernel", 13, 10, 0
 msg_err:  db "DISK ERROR", 13, 10, 0
 
 times 510 - ($ - $$) db 0

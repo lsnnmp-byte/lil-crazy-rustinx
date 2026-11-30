@@ -1,8 +1,7 @@
 //! WiFi driver framework.
 //! Defines the WiFi device interface and a stub virtual WiFi driver.
-//! Real WiFi hardware (e.g. RTL8187, Atheros AR9285) requires register-level
-//! programming specific to each chip; this framework makes adding drivers
-//! straightforward.
+//! Real WiFi hardware requires register-level programming specific to each chip;
+//! this framework makes adding drivers straightforward.
 
 use core::sync::atomic::{AtomicU8, Ordering};
 
@@ -17,16 +16,6 @@ pub enum WifiState {
     Scanning = 2,
     Connecting = 3,
     Connected = 4,
-}
-
-#[repr(C, packed)]
-pub struct WifiScanResult {
-    pub ssid: [u8; WIFI_MAX_SSID],
-    pub ssid_len: u8,
-    pub bssid: [u8; WIFI_MAX_BSSID],
-    pub channel: u8,
-    pub rssi: i8,
-    pub security: u8, // 0=open, 1=WPA2, 2=WPA3
 }
 
 #[repr(C, packed)]
@@ -48,8 +37,6 @@ pub trait WifiDriver {
 }
 
 /// Stub virtual WiFi driver — no real hardware, but implements the interface.
-/// Used for development and testing. Replace with a real driver for actual
-/// WiFi hardware.
 pub struct VirtualWifi {
     pub state: AtomicU8,
     pub connected_ssid: [u8; WIFI_MAX_SSID],
@@ -66,28 +53,21 @@ impl VirtualWifi {
 
 impl WifiDriver for VirtualWifi {
     fn init(&mut self) -> bool {
-        wifi_info("virtual driver initialized");
         self.state.store(WifiState::Disconnected as u8, Ordering::SeqCst);
         true
     }
 
     fn scan(&mut self) -> bool {
-        wifi_info("scanning (virtual) ...");
         self.state.store(WifiState::Scanning as u8, Ordering::SeqCst);
         true
     }
 
-    fn connect(&mut self, cfg: &WifiConfig) -> bool {
-        let ssid = core::str::from_utf8(&cfg.ssid[..cfg.ssid_len as usize]).unwrap_or("?");
-        let _ = ssid;
-        wifi_info("connecting (virtual)");
+    fn connect(&mut self, _cfg: &WifiConfig) -> bool {
         self.state.store(WifiState::Connected as u8, Ordering::SeqCst);
-        self.connected_ssid = cfg.ssid;
         true
     }
 
     fn disconnect(&mut self) -> bool {
-        wifi_info("disconnecting (virtual)");
         self.state.store(WifiState::Disconnected as u8, Ordering::SeqCst);
         true
     }
@@ -96,24 +76,13 @@ impl WifiDriver for VirtualWifi {
         self.state.load(Ordering::SeqCst) == WifiState::Connected as u8
     }
 
-    fn send(&mut self, data: &[u8], port: u16) -> bool {
-        let _ = port;
-        wifi_info("sending (virtual)");
+    fn send(&mut self, _data: &[u8], _port: u16) -> bool {
         true
     }
 
-    fn recv(&mut self, buf: &mut [u8], port: u16) -> Option<usize> {
-        // No data in virtual mode
+    fn recv(&mut self, _buf: &mut [u8], _port: u16) -> Option<usize> {
         None
     }
-}
-
-fn wifi_info(_msg: &str) {
-    // Graphics mode: no text output available yet
-}
-
-fn wifi_info_fixed(_prefix: &str, _suffix: &str) {
-    // Graphics mode: no text output available yet
 }
 
 pub static mut WIFI: Option<VirtualWifi> = None;
