@@ -46,28 +46,39 @@ fi
 
 # ---- 2. Userspace app (.ruapp) ----
 if have nasm && [ -x "$TOOLS_DIR/mkruapp.sh" ]; then
-  info "building userspace shell app ..."
+  info "building userspace shell app (.ruapp) ..."
   nasm -f bin "$APPS_DIR/shell.asm" -o "$DIST/shell.bin"
   chmod +x "$TOOLS_DIR/mkruapp.sh"
   "$TOOLS_DIR/mkruapp.sh" "$DIST/shell.bin" shell 0 "$DIST/shell.ruapp"
   ok "shell.ruapp -> $DIST/shell.ruapp"
 else
-  warn "nasm/mkruapp missing; skipping userspace app"
+  warn "nasm/mkruapp missing; skipping .ruapp app"
 fi
 
-# ---- 3. RUFS ramdisk image ----
+# ---- 3. Userspace app (.nf) ----
+if have nasm && [ -x "$TOOLS_DIR/mknf.sh" ]; then
+  info "building userspace nf_editor app (.nf) ..."
+  nasm -f bin "$APPS_DIR/nf_editor.asm" -o "$DIST/nf_editor.bin"
+  chmod +x "$TOOLS_DIR/mknf.sh"
+  "$TOOLS_DIR/mknf.sh" "$DIST/nf_editor.bin" nf_editor "Text editor (.nf)" 0 "$DIST/nf_editor.nf"
+  ok "nf_editor.nf -> $DIST/nf_editor.nf"
+else
+  warn "nasm/mknf missing; skipping .nf app"
+fi
+
+# ---- 4. RUFS ramdisk image ----
 RAMDISK="$DIST/ramdisk.img"
-if [ -x "$TOOLS_DIR/mkrufs.sh" ] && compgen -G "$DIST/*.ruapp" > /dev/null; then
+if [ -x "$TOOLS_DIR/mkrufs.sh" ] && compgen -G "$DIST/*.{ruapp,nf}" > /dev/null; then
   chmod +x "$TOOLS_DIR/mkrufs.sh"
   info "packing RUFS ramdisk ..."
   "$TOOLS_DIR/mkrufs.sh" "$DIST" "$RAMDISK"
   ok "ramdisk.img -> $RAMDISK"
 else
-  warn "no .ruapp files; building empty ramdisk"
+  warn "no app files; building empty ramdisk"
   : > "$RAMDISK"
 fi
 
-# ---- 4. Rust kernel staticlib ----
+# ---- 5. Rust kernel staticlib ----
 if have cargo; then
   info "building Rust kernel (target=$ARCH) ..."
   ( cd "$KDIR" && cargo build --release --target "$ARCH" )
@@ -77,33 +88,46 @@ else
   exit 1
 fi
 
-# ---- 5. Link kernel ELF (base 0x200000) ----
+# ---- 6. Assemble syscall handler (NASM, ELF64) ----
+if have nasm; then
+  info "assembling syscall handler ..."
+  nasm -f elf64 "$KDIR/src/arch/x86_64/syscall_handler.asm" -o "$DIST/syscall_handler.o"
+  ok "syscall_handler.o -> $DIST/syscall_handler.o"
+fi
+
+# ---- 7. Link kernel ELF (rust staticlib + jit_helper.o + syscall_handler.o) ----
 if have ld && have cargo; then
   RUST_LIB="$KDIR/target/$ARCH/release/libretro_os_kernel.a"
   info "linking kernel.elf ..."
-  ld -n -T "$KDIR/linker.ld" -o "$DIST/kernel.elf" \
-      "$RUST_LIB" 2>/dev/null \
-  || ld -T "$KDIR/linker.ld" -o "$DIST/kernel.elf" "$RUST_LIB"
+  if [ -f "$DIST/syscall_handler.o" ]; then
+    ld -n -T "$KDIR/linker.ld" -o "$DIST/kernel.elf" \
+        "$RUST_LIB" "$DIST/syscall_handler.o" "${DIST}/jit_helper.o" 2>/dev/null \
+    || ld -T "$KDIR/linker.ld" -o "$DIST/kernel.elf" "$RUST_LIB" "$DIST/syscall_handler.o"
+  else
+    ld -n -T "$KDIR/linker.ld" -o "$DIST/kernel.elf" \
+        "$RUST_LIB" 2>/dev/null \
+    || ld -T "$KDIR/linker.ld" -o "$DIST/kernel.elf" "$RUST_LIB"
+  fi
   ok "linked -> $DIST/kernel.elf"
 else
   warn "ld missing; skipping link"
 fi
 
-# ---- 6. Flat kernel.bin ----
+# ---- 8. Flat kernel.bin ----
 if have objcopy && [ -f "$DIST/kernel.elf" ]; then
   info "producing flat kernel.bin ..."
   objcopy -O binary "$DIST/kernel.elf" "$DIST/kernel.bin"
   ok "kernel.bin -> $DIST/kernel.bin"
 fi
 
-# ---- 7. Floppy image: boot.bin + kernel.bin + ramdisk.img ----
+# ---- 9. Floppy image: boot.bin + kernel.bin + ramdisk.img ----
 if [ -f "$DIST/boot.bin" ] && [ -f "$DIST/kernel.bin" ]; then
   info "building floppy image ..."
   cat "$DIST/boot.bin" "$DIST/kernel.bin" "$RAMDISK" > "$DIST/floppy.img"
   truncate -s 1474560 "$DIST/floppy.img"   # 1.44 MB
   ok "floppy.img -> $DIST/floppy.img"
 
-  # ---- 8. El Torito ISO (floppy emulation so INT 13h disk reads work) ----
+  # ---- 10. El Torito ISO (floppy emulation so INT 13h disk reads work) ----
   ISO="$DIST/retro_os.iso"
   if have xorriso; then
     info "building El Torito ISO (floppy emulation) ..."
