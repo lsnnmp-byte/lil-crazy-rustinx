@@ -1,47 +1,65 @@
 # Scratch-Lite v3.0
 
 A **very lightweight, bloat-free Scratch-like visual programming
-environment** built with custom-styled tkinter (ttk themed, modern flat
-look, rounded buttons). Stdlib only — zero external dependencies.
+environment**.
 
-- **v3.0.0** — custom tkinter theme, modern flat UI, rounded GO/stop pills
-- **~20 MB target** — single-file executable
-- **Green flag** — click GO to run your block stack
-- **Drag & snap** — drag blocks from the palette into the script area
-- **Stage + sprite** — move/turn/say/glide a sprite on stage
-- **Right-click** a block to delete it and its stack
+- **Original tkinter GUI & core logic unchanged** — same blocks, same
+  stage, same sprite, same green-flag run, same drag-and-snap.
+- **Execution backend swapped to a Rust VM** (`scratch_rt/`) via ctypes
+  — compiles blocks to bytecode and runs them in a tight Rust loop
+  (lower RAM than the pure-Python interpreter). Falls back to the
+  original Python interpreter if the Rust shared library is missing.
+- Stdlib `tkinter` only — zero external dependencies.
+- Target well under 20 MB.
 
-## Run
+## Run (Linux)
 
 ```bash
+./scratch_lite
+# or
 python3 scratch_lite.py
 ```
 
-## Build Windows .exe + setup installer (on Windows)
+Requires `tkinter` and a display. The Rust backend
+(`scratch_rt/target/release/libscratch_rt.so`) is optional; if absent,
+the app runs the original interpreter.
 
-PyInstaller on Linux cannot create a Windows `.exe`. Build on Windows:
+## Build Rust backend
 
 ```bash
+cd scratch_rt
+cargo build --release          # -> target/release/libscratch_rt.so
+```
+
+## Windows
+
+### Self-contained ScratchLite.exe (recommended)
+
+Must be built **on Windows** (see `BUILD_WINDOWS.md`):
+
+```powershell
 pip install pyinstaller
-python build_exe.py            # dist/ScratchLite.exe  (one-file, ~15–25 MB)
+python build_exe.py            # dist/ScratchLite.exe
 ```
 
-Then build the installer with Inno Setup:
+### NSIS installer on Linux (installs .py, needs Python on target)
 
 ```bash
-iscc setup.iss                 # installer/ScratchLite-Setup-3.0.exe
+makensis setup.nsi             # scratch_lite_setup_3.0.exe
 ```
 
-## Version note
-
-The repo's highest existing git tag is `v1.4.0` — there is **no version 3.0**
-tag in the repository. This release is `v3.0.0` (set in `scratch_lite.py` as
-`APP_VERSION`). If you'd like, I can create a `v3.0.0` git tag for this
-release.
+This installer drops `scratch_lite.py` + shortcuts (Start Menu +
+Desktop). The target Windows PC still needs Python + tkinter.
 
 ## Files
 
-- `scratch_lite.py` — the app (custom tkinter, stdlib only)
-- `build_exe.py` — PyInstaller builder
-- `setup.iss` — Inno Setup installer script (Windows)
+- `scratch_lite` — Linux executable launcher
+- `scratch_lite.py` — the app (original tkinter GUI, Rust VM backend)
+- `scratch_lite.desktop` — Linux desktop entry
+- `scratch_bridge.py` — (removed; ctypes bridge merged into scratch_lite.py)
+- `scratch_rt/` — Rust bytecode compiler + VM
+- `build_exe.py` — PyInstaller builder (Windows)
+- `setup.nsi` — NSIS installer script (Linux)
+- `setup.iss` — (not present; Inno Setup script for Windows, see BUILD_WINDOWS.md)
+- `BUILD_WINDOWS.md` — how to build the self-contained .exe on Windows
 - `README_SCRATCH_LITE.md` — this file

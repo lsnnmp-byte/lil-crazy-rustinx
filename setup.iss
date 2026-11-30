@@ -1,7 +1,6 @@
 ; Scratch-Lite v3.0 — Inno Setup installer script
-; Compile this on Windows with Inno Setup (https://jrsoftware.org/isinfo.php)
-;   iscc setup.iss
-; Output: ScratchLite-Setup-3.0.exe
+; Build on Windows: iscc setup.iss
+; Produces: installer/ScratchLite-Setup-3.0.exe
 
 #define MyAppName "Scratch-Lite"
 #define MyAppVersion "3.0.0"

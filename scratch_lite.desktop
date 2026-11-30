@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Scratch-Lite v3.0
+Comment=Lightweight Scratch-like visual programming environment
+Exec=/workspaces/retro_os/scratch_lite
+Icon=/workspaces/retro_os/scratch_lite.py
+Terminal=false
+Type=Application
+Categories=Education;Development;
+StartupNotify=true
