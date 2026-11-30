@@ -1,8 +1,9 @@
 ; boot.asm — from-scratch BIOS bootloader, real -> protected -> long mode.
-; No GRUB, no multiboot2.
-; Stage 1 (512 bytes, 0xAA55): sets up GDT, enters protected mode, enables
-; long mode, loads the Rust kernel from disk sectors (INT 13h) to 0x200000,
-; then jumps to the kernel's 64-bit entry (_start).
+; No GRUB, no multiboot2, no VESA (uses VGA text mode).
+; Stage 1 (512 bytes, 0xAA55):
+;   1. Load kernel + RUFS ramdisk from disk sectors (INT 13h) to 0x200000
+;   2. Enter protected mode, then long mode
+;   3. Jump to kernel _start at 0x200000
 ;
 ; Build: nasm -f bin boot.asm -o boot.bin
 
@@ -22,7 +23,7 @@ start:
     mov si, msg_load
     call print16
 
-    ; ---- load kernel from disk (drive 0x80) to ES:BX = 0x2000:0x0000 (1MB is 0x10000; use 0x200000) ----
+    ; ---- load kernel + ramdisk from disk (drive 0x80) to ES:BX = 0x2000:0x0000 ----
     mov ax, 0x2000
     mov es, ax
     xor bx, bx                    ; ES:BX = 0x200000
@@ -57,14 +58,14 @@ long_mode:
     mov gs, ax
 
     ; set a stack above the kernel load area
-    mov rsp, 0x200000 + 32*1024   ; stack right after loaded kernel
+    mov rsp, 0x200000 + 32 * 1024  ; stack right after loaded kernel
 
     ; jump to Rust kernel entry (_start) at the load address 0x200000
-    jmp 0x2000:0x0000
+    jmp 0x200000
 
-.halt:
+halt_long:
     hlt
-    jmp .halt
+    jmp halt_long
 
 print16:
     lodsb
@@ -79,7 +80,9 @@ print16:
 disk_error:
     mov si, msg_err
     call print16
-    jmp .halt
+halt_disk:
+    hlt
+    jmp halt_disk
 
 ; ================= GDT (64-bit) =================
 gdt64:

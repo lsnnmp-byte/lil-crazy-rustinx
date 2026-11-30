@@ -76,6 +76,6 @@ pub fn init() {
                           mov es, ax
                           mov ss, ax
                           mov fs, ax
-                          mov gs, ax", out("ax") _ => {}, options(nostack));
+                          mov gs, ax", out("ax") _, options(nostack));
     }
 }

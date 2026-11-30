@@ -41,9 +41,7 @@ impl<'a> App<'a> {
             let payload = &data[hdr_size..hdr_size + payload_size];
             // Place payload at a fixed userspace slot for this demo.
             const APP_LOAD_ADDR: usize = 0x3000_0000;
-            unsafe {
-                core::ptr::copy_nonoverlapping(payload.as_ptr(), APP_LOAD_ADDR as *mut u8, payload.len());
-            }
+            core::ptr::copy_nonoverlapping(payload.as_ptr(), APP_LOAD_ADDR as *mut u8, payload.len());
             Some(Self {
                 name,
                 entry: APP_LOAD_ADDR + entry,
@@ -55,10 +53,10 @@ impl<'a> App<'a> {
     /// Jump into the app. Does not return.
     pub unsafe fn run(&self) -> ! {
         core::arch::asm!(
-            "mov rsp, {stack}\n"
+            "mov rsp, {stack}",
             "jmp {entry}",
-            stack = const self.stack_top,
-            entry = const self.entry,
+            stack = in(reg) self.stack_top,
+            entry = in(reg) self.entry,
             options(noreturn, nostack)
         );
     }

@@ -4,67 +4,78 @@
 mod arch;
 mod jit;
 mod vga;
-mod vesa;
 mod gui;
 mod desktop;
 mod fs;
 mod syscall;
 mod apps;
 
-use crate::vesa::Framebuffer;
-use crate::gui::Window;
+use crate::vga::Writer;
 use crate::desktop::Desktop;
-use crate::fs::{self, FILESYSTEM};
 use crate::apps::App;
 
 /// Entry point jumped to by the boot sector at the kernel load address (0x200000).
 #[no_mangle]
 pub extern "C" fn _start() -> ! {
     // Set up a stack.
+    const TOP: usize = 0x200000 + 32 * 1024;
     unsafe {
-        let top = 0x200000 + 32 * 1024;
-        core::arch::asm!("mov rsp, {top}", top = const top, options(nostack, preserves_flags));
+        core::arch::asm!("mov rsp, {top}", top = const TOP, options(nostack, preserves_flags));
     }
 
-    // --- graphics ---
-    let mut fb = unsafe { vesa::init_graphics().expect("VESA init failed") };
-    unsafe { vesa::clear(&mut fb, crate::vesa::COLOR_BLACK) };
+    // --- VGA text-mode desktop ---
+    let mut writer = Writer::new();
+    writer.clear();
+    writer.write_str("retro_os v0.2.0\n");
+    writer.write_str("kernel: Rust (freestanding, no_std)\n");
+    writer.write_str("boot:   pure BIOS (no GRUB)\n");
+    writer.write_str("video:  VGA text mode (0xB8000)\n\n");
 
-    // --- desktop shell ---
-    let mut desktop = Desktop::new(fb.width, fb.height as usize);
-    desktop.add_window(Window::new(100, 80, 300, 200, "Terminal"));
-    desktop.add_window(Window::new(420, 100, 200, 150, "Files"));
-    desktop.draw(&mut fb);
+    // --- desktop shell (text mode) ---
+    let mut desktop = Desktop::new(80, 25);
+    desktop.add_window(gui::Window::new(2, 3, 40, 12, "Terminal"));
+    desktop.add_window(gui::Window::new(44, 5, 32, 10, "Files"));
+    desktop.draw(&mut writer);
 
-    // --- filesystem ---
-    // The ramdisk image is appended to kernel.bin in the floppy image and
-    // loaded into memory right after the kernel. _end (from linker.ld) marks
-    // the end of the kernel image; the ramdisk begins there.
+    writer.write_str("\n>>> filesystem: checking ramdisk <<<\n");
     extern "C" {
         static mut _end: u8;
     }
     let ramdisk_addr: usize = unsafe { &mut _end as *mut u8 as usize };
-    unsafe { fs::init(ramdisk_addr as *const u8) };
+    unsafe { crate::fs::init(ramdisk_addr as *const u8) };
+
+    if let Some(files) = crate::fs::list_files() {
+        writer.write_str("apps found: ");
+        for f in files.iter() {
+            writer.write_str(*f);
+            writer.write_str(" ");
+        }
+        writer.write_str("\n");
+    } else {
+        writer.write_str("no ramdisk or empty filesystem\n");
+    }
 
     // --- load apps ---
-    if let Some(data) = fs::read_file("shell.ruapp") {
-        if let Ok(mut app) = App::load(data) {
-            // For the demo we draw then drop into the app shell.
+    if let Some(data) = crate::fs::read_file("shell.ruapp") {
+        if let Some(app) = crate::apps::App::load(data) {
+            writer.write_str("loaded app: ");
+            writer.write_str(app.name);
+            writer.write_str("\n");
             let _ = app;
         }
     }
 
+    writer.write_str("\n>>> kernel halted <<<\n");
+
     // --- halt loop ---
     loop {
-        unsafe { core::arch::x86_64::__halt(); }
+        unsafe { core::arch::asm!("hlt", options(nostack)); }
     }
 }
 
 #[panic_handler]
-fn panic(info: &core::panic::PanicInfo) -> ! {
-    // Best effort: write panic to screen via vga text (falls back if graphics off)
-    let _ = info;
+fn panic(_info: &core::panic::PanicInfo) -> ! {
     loop {
-        unsafe { core::arch::x86_64::__halt(); }
+        unsafe { core::arch::asm!("hlt", options(nostack)); }
     }
 }

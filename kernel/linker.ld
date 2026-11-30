@@ -9,8 +9,8 @@ ENTRY(_start)
 
 SECTIONS
 {
-    /* Multiboot2 header must be in the first 8 KiB of the image. */
-    = 0x200000;
+    /* Kernel is loaded at 0x200000 by the boot sector. */
+    . = 0x200000;
 
     .multiboot2_header ALIGN(8) : {
         KEEP(*(.multiboot2_header))
@@ -32,6 +32,8 @@ SECTIONS
         *(COMMON)
         *(.bss)
     }
+
+    _end = .;
 
     /DISCARD/ : {
         *(.eh_frame)

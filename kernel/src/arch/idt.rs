@@ -3,6 +3,7 @@
 
 use core::arch::x86_64::_mm_lfence;
 
+#[derive(Copy, Clone)]
 #[repr(C, packed)]
 struct IdtEntry {
     offset_low: u16,

@@ -8,15 +8,18 @@ pub enum Syscall {
     ClearScreen = 2,
     DrawRect = 3,
     Exit = 4,
-    GetKey = 5,
 }
 
 pub fn sys_put_char(c: u8) {
+    let c32 = c as u32;
     unsafe {
-        core::arch::asm!("int 0x80",
-                         in("eax") Syscall::PutChar as u32,
-                         in("ebx") c as u32,
-                         options(nostack, preserves_flags));
+        core::arch::asm!(
+            "mov ebx, {0}",
+            "int 0x80",
+            in(reg) c32,
+            in("eax") Syscall::PutChar as u32,
+            options(nostack, preserves_flags)
+        );
     }
 }
 

@@ -103,24 +103,24 @@ if [ -f "$DIST/boot.bin" ] && [ -f "$DIST/kernel.bin" ]; then
   truncate -s 1474560 "$DIST/floppy.img"   # 1.44 MB
   ok "floppy.img -> $DIST/floppy.img"
 
-  # ---- 8. El Torito ISO ----
+  # ---- 8. El Torito ISO (floppy emulation so INT 13h disk reads work) ----
   ISO="$DIST/retro_os.iso"
   if have xorriso; then
-    info "building El Torito ISO ..."
-    # Build a staging dir so xorriso can embed boot.bin as the boot catalog
+    info "building El Torito ISO (floppy emulation) ..."
     rm -rf "$ROOT/iso_build"
     mkdir -p "$ROOT/iso_build"
-    cp "$DIST/boot.bin" "$ROOT/iso_build/boot.bin"
+    cp "$DIST/floppy.img" "$ROOT/iso_build/floppy.img"
     xorriso -as mkisofs -o "$ISO" \
-      -b boot.bin -no-emul-boot -boot-load-size 4 -boot-info-table \
+      -eltorito-boot floppy.img \
+      -boot-load-size 2880 \
       "$ROOT/iso_build" 2>/dev/null || true
     rm -rf "$ROOT/iso_build"
   elif have mkisofs; then
     info "building ISO with mkisofs ..."
     rm -rf "$ROOT/iso_build"
     mkdir -p "$ROOT/iso_build"
-    cp "$DIST/boot.bin" "$ROOT/iso_build/boot.bin"
-    mkisofs -o "$ISO" -b boot.bin -no-emul-boot "$ROOT/iso_build" 2>/dev/null || true
+    cp "$DIST/floppy.img" "$ROOT/iso_build/floppy.img"
+    mkisofs -o "$ISO" -b floppy.img "$ROOT/iso_build" 2>/dev/null || true
     rm -rf "$ROOT/iso_build"
   fi
   if [ -f "$ISO" ]; then
