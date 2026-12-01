@@ -25,6 +25,20 @@ import os
 import ctypes
 
 # ---------------------------------------------------------------------------
+# Tkinter availability check
+# ---------------------------------------------------------------------------
+try:
+    _tk_test = tk.Tk()
+    _tk_test.withdraw()
+    _tk_test.destroy()
+except Exception as _tk_err:
+    import sys
+    print("ERROR: tkinter is not available.", file=sys.stderr)
+    print("       Install Python with tcl/tk support (https://python.org)", file=sys.stderr)
+    print("       Details:", _tk_err, file=sys.stderr)
+    sys.exit(1)
+
+# ---------------------------------------------------------------------------
 # Version
 # ---------------------------------------------------------------------------
 APP_NAME = "Scratch-Lite"
