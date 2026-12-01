@@ -3,7 +3,7 @@
 :: Scratch-Lite v3.0 — Windows Launcher
 ::==============================================================================
 :: Double-click setup.bat (run as administrator).
-:: Downloads Python if needed, then runs scratch_lite.py.
+:: Installs Python if needed, then runs scratch_lite.py.
 ::==============================================================================
 
 setlocal enabledelayedexpansion
@@ -36,48 +36,35 @@ if not exist "%WORK_DIR%\scratch_lite.py" (
 echo   Done.
 
 ::------------------------------------------------------------------------------
-:: Step 1: Check if real Python works
+:: Step 1: Check Python (test if it actually works)
 ::------------------------------------------------------------------------------
 echo [1/2] Checking Python...
-python --version >nul 2>&1
+python -c "import sys; print(sys.version)" >nul 2>&1
 if errorlevel 1 (
-    echo   Python command not found. Downloading Python 3.11.9...
-) else (
-    for /f "tokens=*" %%v in ('python --version 2^>^&1') do set "PYVER=%%v"
-    echo   Found: %%v
-    echo   Testing if Python actually works...
-    python -c "import tkinter; print('tkinter OK')" >nul 2>&1
-    if errorlevel 1 (
-        echo   Python found but tkinter missing or broken.
-        echo   Reinstalling Python...
-    ) else (
-        echo   Python + tkinter OK.
-        goto step2
+    echo   Python not working. Downloading Python 3.11.9 (64-bit)...
+    powershell -Command "Invoke-WebRequest -Uri '%PYTHON_URL%' -OutFile '%PYTHON_INSTALLER%'"
+    if not exist "%PYTHON_INSTALLER%" (
+        echo   ERROR: Download failed.
+        echo.
+        pause
+        goto end
     )
+    echo   Installing Python...
+    "%PYTHON_INSTALLER%" /quiet InstallAllUsers=1 PrependPath=1 Include_test=0 Include_doc=0
+    if errorlevel 1 (
+        echo   ERROR: Install failed.
+        echo.
+        pause
+        goto end
+    )
+    echo   Python installed.
+) else (
+    echo   Python found.
 )
-
-echo   Downloading Python 3.11.9 (64-bit)...
-powershell -Command "Invoke-WebRequest -Uri '%PYTHON_URL%' -OutFile '%PYTHON_INSTALLER%'"
-if not exist "%PYTHON_INSTALLER%" (
-    echo   ERROR: Download failed.
-    echo.
-    pause
-    goto end
-)
-echo   Installing Python...
-"%PYTHON_INSTALLER%" /quiet InstallAllUsers=1 PrependPath=1 Include_test=0 Include_doc=0
-if errorlevel 1 (
-    echo   ERROR: Install failed.
-    echo.
-    pause
-    goto end
-)
-echo   Python installed.
 
 ::------------------------------------------------------------------------------
 :: Step 2: Run
 ::------------------------------------------------------------------------------
-:step2
 echo [2/2] Launching Scratch-Lite...
 cd /d "%WORK_DIR%"
 python scratch_lite.py
