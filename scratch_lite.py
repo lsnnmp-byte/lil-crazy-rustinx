@@ -3,18 +3,17 @@
 Scratch-Lite v3.0 — lightweight, bloat-free Scratch-like visual
 programming environment.
 
-Original tkinter GUI + core logic unchanged. Execution backend swapped to a
-small Rust bytecode VM via ctypes; falls back to the built-in Python
-interpreter if the shared library is absent.
+Original tkinter GUI + core logic. Execution uses a lightweight Rust
+bytecode VM if available (scratch_rt/libscratch_rt.so), otherwise falls
+back to the built-in Python interpreter.
 
-Single file, stdlib tkinter only, target well under 20 MB.
+Stdlib tkinter only — zero external pip dependencies.
 
 Run:
     python3 scratch_lite.py
 
-Build Windows .exe (on Windows):
-    pip install pyinstaller
-    python build_exe.py
+Install (none needed — tkinter is built into Python):
+    # Nothing to install. Just run the file.
 """
 
 import tkinter as tk
@@ -23,6 +22,7 @@ import math
 import time
 import os
 import ctypes
+import sys
 
 # ---------------------------------------------------------------------------
 # Tkinter availability check
@@ -32,9 +32,9 @@ try:
     _tk_test.withdraw()
     _tk_test.destroy()
 except Exception as _tk_err:
-    import sys
     print("ERROR: tkinter is not available.", file=sys.stderr)
-    print("       Install Python with tcl/tk support (https://python.org)", file=sys.stderr)
+    print("       On Ubuntu/Debian: sudo apt-get install python3-tk", file=sys.stderr)
+    print("       On Windows: reinstall Python and check 'tcl/tk and IDLE'", file=sys.stderr)
     print("       Details:", _tk_err, file=sys.stderr)
     sys.exit(1)
 
@@ -45,7 +45,7 @@ APP_NAME = "Scratch-Lite"
 APP_VERSION = "3.0.0"
 
 # ---------------------------------------------------------------------------
-# Lightweight custom colors / theme (stdlib tkinter, no external deps)
+# Colors
 # ---------------------------------------------------------------------------
 PALETTE = {
     "bg":        "#F2F4F8",
@@ -76,9 +76,6 @@ BLOCK_H = 34
 PAD = 7
 SNAP_DIST = 30
 
-# ---------------------------------------------------------------------------
-# Rust VM opcodes (mirror scratch_rt/src/lib.rs)
-# ---------------------------------------------------------------------------
 OP_MOVE = 1
 OP_TURN = 2
 OP_GOTO = 3
@@ -88,16 +85,11 @@ OP_REPEAT = 6
 OP_END = 7
 
 
-# ---------------------------------------------------------------------------
-# Optional Rust VM backend via ctypes
-# ---------------------------------------------------------------------------
 class RustVM:
-    """Thin ctypes wrapper over libscratch_rt.so. Pure bytecode interpreter,
-    no mmap/exec memory — safe and tiny."""
+    """ctypes wrapper over libscratch_rt.so (optional Rust backend)."""
 
     def __init__(self):
         self.lib = None
-        self._hosts = []
         self._code = None
         self._load()
 
@@ -153,9 +145,6 @@ class RustVM:
             self._code = None
 
 
-# ---------------------------------------------------------------------------
-# Sprite (core logic unchanged)
-# ---------------------------------------------------------------------------
 class Sprite:
     def __init__(self, canvas, cx, cy):
         self.canvas = canvas
@@ -255,9 +244,6 @@ class Sprite:
         self._stop = True
 
 
-# ---------------------------------------------------------------------------
-# Live block (core logic unchanged: drag, snap, delete)
-# ---------------------------------------------------------------------------
 class Block:
     counter = 0
 
@@ -391,9 +377,6 @@ class Block:
         return self.child, 0
 
 
-# ---------------------------------------------------------------------------
-# Main application (original tkinter GUI, Rust VM backend)
-# ---------------------------------------------------------------------------
 class ScratchLite(tk.Tk):
     def __init__(self):
         super().__init__()
@@ -421,7 +404,6 @@ class ScratchLite(tk.Tk):
         except Exception:
             self.vm = None
 
-    # ----- UI -----
     def _build_ui(self):
         bar = tk.Frame(self, bg=PALETTE["ink"], height=52)
         bar.pack(side=tk.TOP, fill=tk.X)
@@ -446,7 +428,6 @@ class ScratchLite(tk.Tk):
         main = tk.Frame(self, bg=PALETTE["bg"])
         main.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
 
-        # Left palette
         self.palette = tk.Frame(main, bg=PALETTE["palette"], width=200)
         self.palette.pack(side=tk.LEFT, fill=tk.Y)
         self.palette.pack_propagate(False)
@@ -462,7 +443,6 @@ class ScratchLite(tk.Tk):
         self.palette_canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         self.palette_scroll.config(command=self.palette_canvas.yview)
 
-        # Right: stage + workspace
         right = tk.Frame(main, bg=PALETTE["bg"])
         right.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
 
@@ -506,7 +486,6 @@ class ScratchLite(tk.Tk):
     def _create_sprite(self):
         self.sprite = Sprite(self.canvas, 0, 0)
 
-    # ----- palette -----
     def _build_palette(self):
         inner = tk.Frame(self.palette_canvas, bg=PALETTE["palette"])
         self.palette_canvas.create_window((0, 0), window=inner, anchor=tk.NW)
@@ -595,7 +574,6 @@ class ScratchLite(tk.Tk):
                 b.move_to(prev.x, prev.y + prev.h + PAD)
             prev = b
 
-    # ----- op mapping (core labels unchanged) -----
     def _pack(self, x, y):
         return ((y & 0xFFFFFFFF) << 32) | (x & 0xFFFFFFFF)
 
@@ -752,9 +730,6 @@ class ScratchLite(tk.Tk):
         self.status.config(text="Stopped")
 
 
-# ---------------------------------------------------------------------------
-# Block catalog (core labels unchanged)
-# ---------------------------------------------------------------------------
 BLOCK_CATALOG = [
     ("events",  "when green flag clicked",  None),
     ("events",  "when space key pressed",   None),

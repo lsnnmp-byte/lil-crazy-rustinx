@@ -3,63 +3,42 @@
 A **very lightweight, bloat-free Scratch-like visual programming
 environment**.
 
-- **Original tkinter GUI & core logic unchanged** — same blocks, same
-  stage, same sprite, same green-flag run, same drag-and-snap.
-- **Execution backend swapped to a Rust VM** (`scratch_rt/`) via ctypes
-  — compiles blocks to bytecode and runs them in a tight Rust loop
-  (lower RAM than the pure-Python interpreter). Falls back to the
-  original Python interpreter if the Rust shared library is missing.
-- Stdlib `tkinter` only — zero external dependencies.
-- Target well under 20 MB.
-
-## Run (Linux)
+## Install
 
 ```bash
-./scratch_lite
-# or
+# Nothing to install — tkinter is built into Python.
+# Just run the file:
 python3 scratch_lite.py
 ```
 
-Requires `tkinter` (present in most Python builds) and a display. The
-Rust backend (`scratch_rt/target/release/libscratch_rt.so`) is optional;
-if absent, the app runs the original interpreter.
+That's it. No `pip install` needed — `tkinter` comes with Python.
 
-## Build Rust backend
+## Run
 
 ```bash
-cd scratch_rt
-cargo build --release          # -> target/release/libscratch_rt.so
+python3 scratch_lite.py
 ```
 
-## Windows
+## Features
 
-### Self-contained ScratchLite.exe (recommended)
+- **Drag blocks** from the palette into the script area
+- **Snap them together** (they click into place)
+- **Click the green "GO" flag** to run your program
+- **Click the red stop button** to halt
+- **Right-click** a block to delete it
+- **Rust VM backend** (optional): compiles blocks to bytecode for speed
+  - Build: `cd scratch_rt && cargo build --release`
+  - Falls back to Python interpreter if not available
 
-Must be built **on Windows** (see `BUILD_WINDOWS.md`):
+## Blocks
 
-```powershell
-pip install pyinstaller
-python build_exe.py            # dist/ScratchLite.exe
-```
-
-### NSIS installer on Linux (installs .py, needs Python on target)
-
-```bash
-makensis setup.nsi             # scratch_lite_setup_3.0.exe
-```
-
-This installer drops `scratch_lite.py` + shortcuts (Start Menu +
-Desktop). The target Windows PC still needs Python + tkinter.
+Events: when green flag clicked
+Motion: move, turn, go to, glide
+Looks: say, think, change size, clear effects
+Control: wait, repeat, forever, stop all
+Operators / Sensing: stub blocks
 
 ## Files
 
-- `scratch_lite` — Linux executable launcher
-- `scratch_lite.py` — the app (original tkinter GUI, Rust VM backend)
-- `scratch_lite.desktop` — Linux desktop entry
-- `scratch_rt/` — Rust bytecode compiler + VM (`Cargo.toml`, `src/lib.rs`)
-- `build_exe.py` — PyInstaller builder (run on Windows)
-- `setup.nsi` — NSIS installer script (Linux)
-- `setup.iss` — Inno Setup installer script (Windows)
-- `setup.bat` — Windows setup builder (self-copying, builds .exe + git tag)
-- `BUILD_WINDOWS.md` — how to build the self-contained .exe on Windows
-- `README_SCRATCH_LITE.md` — this file
+- `scratch_lite.py` — the app (single file, stdlib tkinter only)
+- `scratch_rt/` — optional Rust bytecode VM backend
