@@ -1,16 +1,17 @@
 ; Scratch-Lite v3.0 — NSIS installer script
-; Built on Linux with makensis — no Wine needed.
-; Build: makensis setup.nsi   ->  scratch_lite_setup_3.0.exe
+; Build on Windows: makensis setup.nsi   ->  scratch_lite_setup_3.0.exe
 ;
-; IMPORTANT: This installs the tkinter/Python app. The target Windows PC
-; needs Python + tkinter (python.org installer) to run scratch_lite.py.
+; This installs the SELF-CONTAINED ScratchLite.exe (built by setup.bat).
+; No Python needed on the target PC.
 ;
-; To get a self-contained ScratchLite.exe (no Python needed on target),
-; build on Windows: see BUILD_WINDOWS.md
+; Build order on Windows:
+;   1. setup.bat   -> builds dist\ScratchLite.exe
+;   2. iscc setup.iss  OR  makensis setup.nsi   -> creates setup installer
 
 !define APP_NAME "Scratch-Lite"
 !define APP_VERSION "3.0.0"
 !define APP_PUBLISHER "retro_os"
+!define APP_EXE "ScratchLite.exe"
 
 OutFile "scratch_lite_setup_3.0.exe"
 InstallDir "$PROGRAMFILES64\${APP_NAME}"
@@ -20,11 +21,8 @@ ShowUninstDetails show
 
 Section "MainSection" SEC01
     SetOutPath "$INSTDIR"
-    File "scratch_lite.py"
-    File "build_exe.py"
+    File "dist\${APP_EXE}"
     File "README_SCRATCH_LITE.md"
-    SetOutPath "$INSTDIR\scratch_rt"
-    File /r "scratch_rt\*"
 
     WriteRegStr HKLM "Software\${APP_NAME}" "" "$INSTDIR"
     WriteRegStr HKLM "Software\${APP_NAME}" "Version" "${APP_VERSION}"
@@ -32,19 +30,17 @@ Section "MainSection" SEC01
     WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP_NAME}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
     WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP_NAME}" "Publisher" "${APP_PUBLISHER}"
 
-    CreateShortCut "$SMPROGRAMS\${APP_NAME}\${APP_NAME}.lnk" "$INSTDIR\scratch_lite.py" "" "$INSTDIR" 0
-    CreateShortCut "$DESKTOP\${APP_NAME}.lnk" "$INSTDIR\scratch_lite.py" "" "$INSTDIR" 0
+    CreateShortCut "$SMPROGRAMS\${APP_NAME}\${APP_NAME}.lnk" "$INSTDIR\${APP_EXE}" "" "$INSTDIR" 0
+    CreateShortCut "$DESKTOP\${APP_NAME}.lnk" "$INSTDIR\${APP_EXE}" "" "$INSTDIR" 0
 
-    ; Launch the app after install (requires Python on target PC)
-    ExecShell "open" "$INSTDIR\scratch_lite.py"
+    ; Launch the self-contained app after install (no Python needed)
+    ExecShell "open" "$INSTDIR\${APP_EXE}"
 SectionEnd
 
 Section "Uninstall"
-    Delete "$INSTDIR\scratch_lite.py"
-    Delete "$INSTDIR\build_exe.py"
-    Delete "$INSTDIR\README_SCRATCH_LITE.md"
+    Delete "$INSTDIR\${APP_EXE}"
     Delete "$INSTDIR\Uninstall.exe"
-    RMDir "$INSTDIR\scratch_rt"
+    Delete "$INSTDIR\README_SCRATCH_LITE.md"
     RMDir "$INSTDIR"
     Delete "$SMPROGRAMS\${APP_NAME}\${APP_NAME}.lnk"
     Delete "$DESKTOP\${APP_NAME}.lnk"
