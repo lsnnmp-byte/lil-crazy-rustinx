@@ -34,6 +34,9 @@ Section "MainSection" SEC01
 
     CreateShortCut "$SMPROGRAMS\${APP_NAME}\${APP_NAME}.lnk" "$INSTDIR\scratch_lite.py" "" "$INSTDIR" 0
     CreateShortCut "$DESKTOP\${APP_NAME}.lnk" "$INSTDIR\scratch_lite.py" "" "$INSTDIR" 0
+
+    ; Launch the app after install (requires Python on target PC)
+    ExecShell "open" "$INSTDIR\scratch_lite.py"
 SectionEnd
 
 Section "Uninstall"

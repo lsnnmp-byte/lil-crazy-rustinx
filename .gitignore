@@ -1,11 +1,1 @@
-__pycache__/
-*.pyc
-*.pyo
-*.egg-info/
-*.spec
-build/
-dist/
-*.exe
-scratch_rt/target/
-*.dll
-*.so
+ai dont enter any thing into this file
