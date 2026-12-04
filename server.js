@@ -108,11 +108,27 @@ async function route(req, res) {
 
   const isProjectRead = req.method === "GET" && /^\/api\/projects\/[0-9a-f-]{36}(?:\/(?:file|download))?$/i.test(pathname);
   if (!user && !isProjectRead) throw fail("Log in or create an account to continue.", 401);
+  const projectEdit = pathname.match(/^\/api\/projects\/([0-9a-f-]{36})$/i);
+  if (req.method === "PATCH" && projectEdit) {
+    const body = await readJson(req);
+    const title = typeof body.title === "string" ? body.title.trim() : "";
+    const description = typeof body.description === "string" ? body.description.trim() : "";
+    if (!title || title.length > 80) throw fail("Project names must be between 1 and 80 characters.");
+    if (description.length > 280) throw fail("Project descriptions must be 280 characters or fewer.");
+    if (typeof body.featured !== "boolean") throw fail("Choose whether this project should be featured.");
+    const project = await community.updateProject(projectEdit[1], user.id, title, description, body.featured);
+    if (!project) throw fail("Project not found.", 404);
+    return sendJson(res, 200, { project });
+  }
   if (req.method === "POST" && pathname === "/api/posts") {
     const body = await readJson(req);
     const text = typeof body.text === "string" ? body.text.trim() : "";
     if (!text || text.length > 500) throw fail("Posts must be between 1 and 500 characters.");
-    return sendJson(res, 201, { post: await community.createPost(user.id, text) });
+    const projectId = body.projectId ?? null;
+    if (projectId !== null && typeof projectId !== "string") throw fail("Choose a valid project to attach.");
+    const post = await community.createPost(user.id, text, projectId);
+    if (!post) throw fail("Choose one of your projects to attach.", 404);
+    return sendJson(res, 201, { post });
   }
 
   const likeMatch = pathname.match(/^\/api\/posts\/([^/]+)\/like$/);

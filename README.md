@@ -26,3 +26,5 @@ The local `.env` file is loaded by `npm run dev` and `npm start`. Leave its Turs
 Vercel deployment and the hosted database still require the appropriate provider accounts and environment configuration. Uploads are public and limited to 4 MB; only share projects you have permission to publish.
 
 The project player and block editor are provided by TurboWarp. The editor opens the original Scratch project so people can inspect its blocks.
+
+Creators can attach their own uploaded projects to posts, edit project names and descriptions, and feature projects on Home and Explore.

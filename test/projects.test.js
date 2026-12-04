@@ -164,7 +164,10 @@ test("legacy guest and placeholder data is removed without seeding replacement c
 
   const database = createClient({ url: `file:${path.join(temporaryDirectory, "gather.db")}` });
   const projectColumns = await database.execute("PRAGMA table_info(projects)");
+  const postColumns = await database.execute("PRAGMA table_info(posts)");
   assert.ok(projectColumns.rows.some((column) => column.name === "file_data"));
+  assert.ok(projectColumns.rows.some((column) => column.name === "featured"));
+  assert.ok(postColumns.rows.some((column) => column.name === "project_id"));
   await database.close();
 });
 
@@ -232,12 +235,50 @@ test("valid Scratch project uploads are public, listed, and downloadable", async
   assert.equal(projects.projects.length, 1);
   assert.equal(projects.projects[0].id, project.id);
 
+  const updateResponse = await fetch(`${baseUrl}/api/projects/${project.id}`, {
+    method: "PATCH",
+    headers: { ...accountHeaders, "content-type": "application/json" },
+    body: JSON.stringify({ title: "A Little Café", description: "A new description.", featured: true }),
+  });
+  assert.equal(updateResponse.status, 200);
+  const editedProject = (await updateResponse.json()).project;
+  assert.equal(editedProject.title, "A Little Café");
+  assert.equal(editedProject.featured, true);
+
+  const otherAccount = await registerAccount("other_creator");
+  const unauthorizedEdit = await fetch(`${baseUrl}/api/projects/${project.id}`, {
+    method: "PATCH",
+    headers: { cookie: otherAccount.cookie, "content-type": "application/json" },
+    body: JSON.stringify({ title: "Not yours", description: "", featured: false }),
+  });
+  assert.equal(unauthorizedEdit.status, 404);
+
+  const unauthorizedShare = await fetch(`${baseUrl}/api/posts`, {
+    method: "POST",
+    headers: { cookie: otherAccount.cookie, "content-type": "application/json" },
+    body: JSON.stringify({ text: "Sharing someone else's project.", projectId: project.id }),
+  });
+  assert.equal(unauthorizedShare.status, 404);
+
+  const postResponse = await fetch(`${baseUrl}/api/posts`, {
+    method: "POST",
+    headers: { ...accountHeaders, "content-type": "application/json" },
+    body: JSON.stringify({ text: "Try my new project!", projectId: project.id }),
+  });
+  assert.equal(postResponse.status, 201);
+  assert.equal((await postResponse.json()).post.project.title, "A Little Café");
+  const feedResponse = await fetch(`${baseUrl}/api/feed`);
+  assert.equal((await feedResponse.json()).posts[0].project.id, project.id);
+
+  const featuredProject = (await (await fetch(`${baseUrl}/api/projects`)).json()).projects[0];
+  assert.equal(featuredProject.featured, true);
+
   const fileResponse = await fetch(`${baseUrl}${project.fileUrl}`);
   assert.equal(fileResponse.headers.get("access-control-allow-origin"), "*");
   assert.deepEqual(Buffer.from(await fileResponse.arrayBuffer()), archive);
 
   const downloadResponse = await fetch(`${baseUrl}/api/projects/${project.id}/download`);
-  assert.match(downloadResponse.headers.get("content-disposition"), /attachment; filename="A_small_caf___\.sb3"/);
+  assert.match(downloadResponse.headers.get("content-disposition"), /attachment; filename="A_Little_Caf_\.sb3"/);
   assert.deepEqual(Buffer.from(await downloadResponse.arrayBuffer()), archive);
 
   await stopServer();

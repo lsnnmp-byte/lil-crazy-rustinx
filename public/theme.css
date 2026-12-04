@@ -2,12 +2,12 @@
   color-scheme: light;
   --ink: #252b35;
   --muted: #78818d;
-  --green: #4d97ff;
-  --green-dark: #337fe6;
+  --green: #303337;
+  --green-dark: #474b51;
   --pale: #edf5ff;
   --line: #e6eaf0;
   --paper: #fff;
-  --coral: #ffab19;
+  --coral: #ffffff;
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   color: var(--ink);
   background: #fff;
@@ -109,6 +109,22 @@ body {
   padding: 12px 14px;
 }
 
+.composer-tools {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.composer-tools select {
+  max-width: 220px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #fff;
+  color: var(--muted);
+  padding: 7px 9px;
+  font-size: 10px;
+}
+
 .avatar {
   border-radius: 8px;
 }
@@ -167,6 +183,70 @@ body {
 .project-cover-mark {
   border-radius: 10px;
   color: #2874d0;
+}
+
+.project-card-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.featured-badge {
+  border-radius: 99px;
+  background: #fff3d8;
+  color: #8d5b00;
+  padding: 4px 7px;
+  font-size: 8px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.project-edit-button {
+  border: 0;
+  background: transparent;
+  color: #2874d0;
+  padding: 7px 2px;
+  font-size: 9px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.post-project-card {
+  display: grid;
+  gap: 7px;
+  margin: 0 0 13px 47px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #f7faff;
+  padding: 12px;
+}
+
+.post-project-card .eyebrow {
+  font-size: 8px;
+}
+
+.post-project-card strong {
+  font-size: 12px;
+}
+
+.post-project-card p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.post-project-card .primary-button {
+  justify-self: start;
+}
+
+.feature-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.feature-option input {
+  width: auto !important;
 }
 
 .project-dialog,
@@ -276,5 +356,18 @@ body {
 
   .section-heading {
     margin-top: 18px;
+  }
+
+  .composer-tools {
+    gap: 6px;
+  }
+
+  .composer-tools select {
+    max-width: 150px;
+    font-size: 9px;
+  }
+
+  .post-project-card {
+    margin-left: 0;
   }
 }

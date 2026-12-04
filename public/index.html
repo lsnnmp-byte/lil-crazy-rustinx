@@ -45,7 +45,11 @@
           <div class="section-heading"><div><span class="eyebrow">COMMUNITY</span><h2>What people made</h2></div><button class="text-button" data-view="explore">Explore all <span>↗</span></button></div>
           <section class="composer card">
             <div class="composer-top"><span class="avatar avatar-you" id="composer-avatar">S</span><textarea id="post-input" maxlength="500" rows="2" placeholder="Log in to share a post"></textarea></div>
-            <div class="composer-bottom"><span class="composer-prompt"><span>✦</span> Share a little something</span><div><span class="char-count" id="char-count">0 / 500</span><button class="primary-button" id="post-button">Share post <span>↗</span></button></div></div>
+            <div class="composer-bottom"><div class="composer-tools"><span class="composer-prompt"><span>✦</span> Share a little something</span><select id="post-project-select" aria-label="Attach one of your projects"><option value="">Attach a project (optional)</option></select></div><div><span class="char-count" id="char-count">0 / 500</span><button class="primary-button" id="post-button">Share post <span>↗</span></button></div></div>
+          </section>
+          <section class="featured-project-section hidden" id="home-featured-section">
+            <div class="section-heading"><div><span class="eyebrow">MADE BY THE COMMUNITY</span><h2>Featured projects</h2></div><button class="text-button" data-view="projects">See all <span>↗</span></button></div>
+            <div class="project-grid featured-project-grid" id="home-featured-projects"></div>
           </section>
           <div class="feed-toolbar"><h3>From your people <span>✳</span></h3><button class="sort-button" id="feed-sort">For you <span>⌄</span></button></div>
           <div id="feed-list" class="feed-list" aria-live="polite"></div>
@@ -53,6 +57,10 @@
 
         <section class="view-panel hidden" id="explore-view">
           <div class="page-intro"><span class="eyebrow">TAKE A LOOK AROUND</span><h2>Something <em>good</em> is out there.</h2><p>Fresh notes from people making their own little corners brighter.</p></div>
+          <section class="featured-project-section hidden" id="explore-featured-section">
+            <div class="section-heading"><div><span class="eyebrow">PICKED TO PLAY</span><h2>Featured projects</h2></div><button class="text-button" data-view="projects">See all <span>↗</span></button></div>
+            <div class="project-grid featured-project-grid" id="explore-featured-projects"></div>
+          </section>
           <div id="explore-list" class="feed-list"></div>
         </section>
 
@@ -89,6 +97,18 @@
       </form>
       <p class="helper-note" id="upload-note">Only upload projects you have permission to share. Maximum file size: 4 MB.</p>
       <p class="form-error" id="upload-error" role="alert"></p>
+    </dialog>
+
+    <dialog id="project-edit-dialog" class="app-dialog upload-dialog">
+      <button class="dialog-close" data-close-dialog="project-edit-dialog" aria-label="Close dialog">×</button>
+      <span class="eyebrow">YOUR PROJECT</span><h2>Edit <em>details.</em></h2>
+      <form id="project-edit-form">
+        <label for="edit-project-title">Project name</label><input id="edit-project-title" maxlength="80" required>
+        <label for="edit-project-description">Description</label><textarea id="edit-project-description" maxlength="280" rows="3"></textarea>
+        <label class="feature-option"><input id="edit-project-featured" type="checkbox"> Feature on Home &amp; Explore</label>
+        <button class="primary-button upload-submit-button" id="project-edit-save" type="submit">Save changes</button>
+      </form>
+      <p class="form-error" id="project-edit-error" role="alert"></p>
     </dialog>
 
     <dialog id="profile-dialog" class="app-dialog profile-dialog">

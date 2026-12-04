@@ -10,6 +10,7 @@ const state = {
   commentsOpen: new Set(),
   feedSort: "newest",
   activeProject: null,
+  editingProjectId: null,
 };
 localStorage.removeItem("gather-visitor-id");
 localStorage.removeItem("gather-visitor-name");
@@ -93,6 +94,7 @@ function postCard(post) {
   return `<article class="post-card card" data-post-id="${escapeHtml(post.id)}">
     <div class="post-head">${avatar(post.author.name, "post-avatar")}<div class="post-byline"><div class="post-name">${escapeHtml(post.author.name)}</div><div class="post-username">@${escapeHtml(post.author.username)}</div></div><span class="post-time">${escapeHtml(timeAgo(post.createdAt))}</span></div>
     <p class="post-copy">${escapeHtml(post.text)}</p>
+    ${post.project ? `<div class="post-project-card"><span class="eyebrow">SCRATCH PROJECT</span><strong>${escapeHtml(post.project.title)}</strong><p>${escapeHtml(post.project.description || "A little creation, ready to play.")}</p><button class="primary-button" data-project-preview="${escapeHtml(post.project.id)}">Play &amp; see code <span>↗</span></button></div>` : ""}
     <div class="post-actions"><button class="action-button like-button ${post.liked ? "liked" : ""}" data-action="like"><span>${post.liked ? "♥" : "♡"}</span><span class="like-count">${post.likeCount}</span></button><button class="action-button comment-toggle" data-action="comment"><span>▢</span><span>${post.comments.length} ${post.comments.length === 1 ? "reply" : "replies"}</span></button><button class="action-button" data-action="cheer"><span>✳</span><span>Send a little love</span></button></div>
     <div class="comment-list">${comments}</div>
     <form class="comment-form ${state.commentsOpen.has(post.id) ? "open" : ""}"><input name="text" maxlength="280" placeholder="Leave a kind thought…" aria-label="Write a reply"><button type="submit">Reply</button></form>
@@ -120,13 +122,32 @@ function renderProjects() {
   const list = $("#project-list");
   if (!state.projects.length) {
     list.innerHTML = `<div class="empty-state project-empty"><span>▣</span><strong>No projects shared yet.</strong><span>Upload an .sb3 to get the studio started.</span></div>`;
-    return;
+  } else {
+    list.innerHTML = state.projects.map(projectCard).join("");
   }
-  list.innerHTML = state.projects.map((project) => `<article class="project-card">
+
+  renderFeaturedProjects("home-featured-section", "home-featured-projects");
+  renderFeaturedProjects("explore-featured-section", "explore-featured-projects");
+  const ownProjects = state.projects.filter((project) => project.author?.id === state.user?.id);
+  const select = $("#post-project-select");
+  select.innerHTML = `<option value="">${state.authenticated ? "Attach a project (optional)" : "Sign in to attach a project"}</option>${ownProjects.map((project) => `<option value="${escapeHtml(project.id)}">${escapeHtml(project.title)}</option>`).join("")}`;
+  select.disabled = !state.authenticated || !ownProjects.length;
+}
+
+function projectCard(project) {
+  const canEdit = state.authenticated && project.author?.id === state.user.id;
+  return `<article class="project-card">
     <button class="project-cover" data-project-preview="${escapeHtml(project.id)}" aria-label="Play ${escapeHtml(project.title)}"><span class="project-cover-mark">▣</span><span class="project-cover-label">SCRATCH 3 PROJECT</span><span class="project-cover-play">▶</span></button>
-    <div class="project-card-body"><div class="project-card-title">${escapeHtml(project.title)}</div><div class="project-author">by ${escapeHtml(project.author?.name || "A Gather creator")} · ${escapeHtml(timeAgo(project.createdAt))}</div><p>${escapeHtml(project.description || "A little creation, ready to play.")}</p>
-    <div class="project-card-actions"><button class="primary-button" data-project-preview="${escapeHtml(project.id)}">Play & see code <span>↗</span></button><a class="project-download-link" href="/api/projects/${encodeURIComponent(project.id)}/download">Download ↓</a></div></div>
-  </article>`).join("");
+    <div class="project-card-body"><div class="project-card-title-row"><div class="project-card-title">${escapeHtml(project.title)}</div>${project.featured ? `<span class="featured-badge">FEATURED</span>` : ""}</div><div class="project-author">by ${escapeHtml(project.author?.name || "A Gather creator")} · ${escapeHtml(timeAgo(project.createdAt))}</div><p>${escapeHtml(project.description || "A little creation, ready to play.")}</p>
+    <div class="project-card-actions"><button class="primary-button" data-project-preview="${escapeHtml(project.id)}">Play & see code <span>↗</span></button>${canEdit ? `<button class="project-edit-button" data-project-edit="${escapeHtml(project.id)}">Edit</button>` : ""}<a class="project-download-link" href="/api/projects/${encodeURIComponent(project.id)}/download">Download ↓</a></div></div>
+  </article>`;
+}
+
+function renderFeaturedProjects(sectionId, listId) {
+  const featured = state.projects.filter((project) => project.featured).slice(0, 4);
+  const section = $(`#${sectionId}`);
+  section.classList.toggle("hidden", !featured.length);
+  $(`#${listId}`).innerHTML = featured.map(projectCard).join("");
 }
 
 async function refresh() {
@@ -234,8 +255,22 @@ document.addEventListener("click", async (event) => {
 
   const projectButton = event.target.closest("[data-project-preview]");
   if (projectButton) {
-    const project = state.projects.find((item) => item.id === projectButton.dataset.projectPreview);
+    const project = state.projects.find((item) => item.id === projectButton.dataset.projectPreview)
+      || state.posts.find((post) => post.project?.id === projectButton.dataset.projectPreview)?.project;
     if (project) openProject(project);
+    return;
+  }
+
+  const projectEditButton = event.target.closest("[data-project-edit]");
+  if (projectEditButton) {
+    const project = state.projects.find((item) => item.id === projectEditButton.dataset.projectEdit);
+    if (!project || project.author?.id !== state.user?.id) return;
+    state.editingProjectId = project.id;
+    $("#edit-project-title").value = project.title;
+    $("#edit-project-description").value = project.description || "";
+    $("#edit-project-featured").checked = project.featured;
+    $("#project-edit-error").textContent = "";
+    $("#project-edit-dialog").showModal();
     return;
   }
 
@@ -318,6 +353,33 @@ document.addEventListener("submit", async (event) => {
     return;
   }
 
+  if (event.target.id === "project-edit-form") {
+    event.preventDefault();
+    const submit = $("#project-edit-save");
+    $("#project-edit-error").textContent = "";
+    submit.disabled = true;
+    submit.textContent = "Saving…";
+    try {
+      await api(`/api/projects/${encodeURIComponent(state.editingProjectId)}`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          title: $("#edit-project-title").value.trim(),
+          description: $("#edit-project-description").value.trim(),
+          featured: $("#edit-project-featured").checked,
+        }),
+      });
+      $("#project-edit-dialog").close();
+      await refresh();
+      toast("Project details updated.");
+    } catch (error) {
+      $("#project-edit-error").textContent = error.message;
+    } finally {
+      submit.disabled = false;
+      submit.textContent = "Save changes";
+    }
+    return;
+  }
+
   if (event.target.matches(".comment-form")) {
     event.preventDefault();
     if (!state.authenticated) return openAuthDialog();
@@ -380,8 +442,12 @@ document.addEventListener("submit", async (event) => {
 $("#post-button").addEventListener("click", async () => {
   if (!state.authenticated) return openAuthDialog();
   try {
-    await api("/api/posts", { method: "POST", body: JSON.stringify({ text: $("#post-input").value }) });
+    await api("/api/posts", {
+      method: "POST",
+      body: JSON.stringify({ text: $("#post-input").value, projectId: $("#post-project-select").value || null }),
+    });
     $("#post-input").value = "";
+    $("#post-project-select").value = "";
     $("#char-count").textContent = "0 / 500";
     await refresh();
     toast("Your little something is out in the world ✨");
