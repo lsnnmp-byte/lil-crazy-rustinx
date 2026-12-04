@@ -1,0 +1,109 @@
+{
+  "users": [
+    {
+      "id": "u-maya",
+      "name": "Maya Chen",
+      "username": "mayacreates",
+      "bio": "Making little things with big feelings ✨",
+      "following": [
+        "u-jules",
+        "u-ari"
+      ],
+      "googleSub": null
+    },
+    {
+      "id": "u-jules",
+      "name": "Jules Rivera",
+      "username": "julesmakes",
+      "bio": "Analog mornings, digital afternoons.",
+      "following": [
+        "u-maya"
+      ],
+      "googleSub": null
+    },
+    {
+      "id": "u-ari",
+      "name": "Ari Okafor",
+      "username": "arioutside",
+      "bio": "Collecting sky colors and good stories.",
+      "following": [
+        "u-maya"
+      ],
+      "googleSub": null
+    },
+    {
+      "id": "u-sam",
+      "name": "Sam Park",
+      "username": "samplestudio",
+      "bio": "Tiny studio, endless experiments.",
+      "following": [],
+      "googleSub": null
+    },
+    {
+      "id": "37762dd3-9299-46e7-9bd6-ba9c60642315",
+      "name": "twinso",
+      "username": "twinso",
+      "bio": "Finding my people, one post at a time.",
+      "following": [
+        "u-maya",
+        "u-jules",
+        "u-ari"
+      ],
+      "googleSub": null
+    }
+  ],
+  "posts": [
+    {
+      "id": "p-1",
+      "userId": "u-jules",
+      "text": "Took the long way home and found this tiny bookstore tucked behind the station. A reminder that the best things rarely show up when you’re in a hurry. 📚",
+      "createdAt": "2026-12-04T20:49:02.671Z",
+      "likes": [
+        "u-maya",
+        "u-ari"
+      ],
+      "comments": [
+        {
+          "id": "c-1",
+          "userId": "u-maya",
+          "text": "Adding this to my weekend wander list!"
+        }
+      ]
+    },
+    {
+      "id": "p-2",
+      "userId": "u-ari",
+      "text": "The sky did that thing again where it looks like it’s been painted just for you. Took the scenic route back, obviously. 🌤️",
+      "createdAt": "2026-12-04T18:23:02.671Z",
+      "likes": [
+        "u-maya"
+      ],
+      "comments": []
+    },
+    {
+      "id": "p-3",
+      "userId": "u-sam",
+      "text": "A little reminder for your Monday: you don’t have to have the whole map. Just take the next kind step. 💛",
+      "createdAt": "2026-12-03T23:23:02.671Z",
+      "likes": [
+        "u-jules",
+        "u-ari"
+      ],
+      "comments": [
+        {
+          "id": "c-2",
+          "userId": "u-jules",
+          "text": "Needed this today."
+        }
+      ]
+    },
+    {
+      "id": "eb760c1b-6056-4add-a28a-e96a43f10574",
+      "userId": "37762dd3-9299-46e7-9bd6-ba9c60642315",
+      "text": "dsd",
+      "createdAt": "2026-12-04T21:23:51.523Z",
+      "likes": [],
+      "comments": []
+    }
+  ]
+}
