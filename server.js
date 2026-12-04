@@ -2,6 +2,8 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
+const { Readable } = require("node:stream");
+const { del, get, put } = require("@vercel/blob");
 const community = require("./lib/community");
 const { isScratchProject } = require("./lib/sb3");
 
@@ -59,6 +61,24 @@ function projectHeader(req, name, limit) {
   } catch {
     throw fail("Project details contain invalid characters.");
   }
+}
+
+async function streamBlobProject(res, project, download = false) {
+  const blob = await get(project.blobPath, { access: "public" });
+  if (!blob || blob.statusCode !== 200 || !blob.stream) throw fail("Project file not found.", 404);
+  const headers = {
+    "content-type": "application/x.scratch.sb3",
+    "x-content-type-options": "nosniff",
+  };
+  if (blob.blob.size !== null) headers["content-length"] = blob.blob.size;
+  if (download) {
+    const safeTitle = project.title.replace(/[^a-z0-9_-]/gi, "_");
+    headers["content-disposition"] = `attachment; filename="${safeTitle}.sb3"`;
+  } else {
+    headers["access-control-allow-origin"] = "*";
+  }
+  res.writeHead(200, headers);
+  return Readable.fromWeb(blob.stream).pipe(res);
 }
 
 async function route(req, res) {
@@ -132,9 +152,17 @@ async function route(req, res) {
     const file = await readBody(req, MAX_PROJECT_SIZE);
     if (!isScratchProject(file)) throw fail("Upload a valid Scratch 3 .sb3 project containing project.json and a stage.");
     const id = crypto.randomUUID();
-    const blobPath = path.join(PROJECT_STORAGE_DIR, `${id}.sb3`);
-    fs.mkdirSync(PROJECT_STORAGE_DIR, { recursive: true });
-    fs.writeFileSync(blobPath, file);
+    const isVercel = Boolean(process.env.VERCEL);
+    const blobPath = isVercel ? `gather/projects/${id}.sb3` : path.join(PROJECT_STORAGE_DIR, `${id}.sb3`);
+    const storedBlob = isVercel ? await put(blobPath, file, {
+      access: "public",
+      addRandomSuffix: false,
+      contentType: "application/x.scratch.sb3",
+    }) : null;
+    if (!isVercel) {
+      fs.mkdirSync(PROJECT_STORAGE_DIR, { recursive: true });
+      fs.writeFileSync(blobPath, file);
+    }
     try {
       const project = await community.createProject({
         id,
@@ -143,12 +171,13 @@ async function route(req, res) {
         userId: visitor.id,
         createdAt: new Date().toISOString(),
         size: file.length,
-        fileUrl: `/api/projects/${id}/file`,
+        fileUrl: storedBlob?.url || `/api/projects/${id}/file`,
         blobPath,
       });
       return sendJson(res, 201, { project });
     } catch (error) {
-      fs.unlinkSync(blobPath);
+      if (storedBlob) await del(storedBlob.url);
+      else fs.unlinkSync(blobPath);
       throw error;
     }
   }
@@ -156,6 +185,7 @@ async function route(req, res) {
   const downloadMatch = pathname.match(/^\/api\/projects\/([0-9a-f-]{36})\/download$/i);
   if (req.method === "GET" && downloadMatch) {
     const project = await community.getProject(downloadMatch[1]);
+    if (project && process.env.VERCEL) return streamBlobProject(res, project, true);
     if (!project || !fs.existsSync(project.blobPath)) throw fail("Project not found.", 404);
     const safeTitle = project.title.replace(/[^a-z0-9_-]/gi, "_");
     res.writeHead(200, {
@@ -169,6 +199,7 @@ async function route(req, res) {
   const fileMatch = pathname.match(/^\/api\/projects\/([0-9a-f-]{36})\/file$/i);
   if (req.method === "GET" && fileMatch) {
     const project = await community.getProject(fileMatch[1]);
+    if (project && process.env.VERCEL) return streamBlobProject(res, project);
     if (!project || !fs.existsSync(project.blobPath)) throw fail("Project not found.", 404);
     res.writeHead(200, {
       "content-type": "application/x.scratch.sb3",
