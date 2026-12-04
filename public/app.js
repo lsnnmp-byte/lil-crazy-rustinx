@@ -152,20 +152,11 @@ function openProject(project) {
   history.replaceState(null, "", `/?project=${encodeURIComponent(project.id)}`);
 }
 
-async function updateDisplayName() {
-  const name = window.prompt("What name should people see?", state.visitorName);
-  if (!name || name.trim().length < 2) return;
-  state.visitorName = name.trim().slice(0, 48);
-  localStorage.setItem("gather-visitor-name", state.visitorName);
-  try {
-    const result = await api("/api/me");
-    state.user = result.user;
-    updateProfile();
-    await refresh();
-    toast(`You’re here as ${state.user.name}`);
-  } catch (error) {
-    toast(error.message);
-  }
+function updateDisplayName() {
+  $("#profile-name").value = state.user?.name || state.visitorName;
+  $("#profile-error").textContent = "";
+  $("#profile-dialog").showModal();
+  $("#profile-name").focus();
 }
 
 document.addEventListener("click", async (event) => {
@@ -209,6 +200,32 @@ document.addEventListener("click", async (event) => {
 });
 
 document.addEventListener("submit", async (event) => {
+  if (event.target.id === "profile-form") {
+    event.preventDefault();
+    const name = $("#profile-name").value.trim();
+    const errorNode = $("#profile-error");
+    const submit = $("#profile-save");
+    errorNode.textContent = "";
+    submit.disabled = true;
+    submit.textContent = "Saving…";
+    try {
+      const result = await api("/api/me", { method: "PATCH", body: JSON.stringify({ name }) });
+      state.user = result.user;
+      state.visitorName = result.user.name;
+      localStorage.setItem("gather-visitor-name", state.visitorName);
+      updateProfile();
+      await refresh();
+      $("#profile-dialog").close();
+      toast(`You’re here as ${state.user.name}`);
+    } catch (error) {
+      errorNode.textContent = error.message;
+    } finally {
+      submit.disabled = false;
+      submit.textContent = "Save name";
+    }
+    return;
+  }
+
   if (event.target.matches(".comment-form")) {
     event.preventDefault();
     const card = event.target.closest("[data-post-id]");

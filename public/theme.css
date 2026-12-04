@@ -1,31 +1,38 @@
 :root {
   color-scheme: light;
   --ink: #252b35;
-  --muted: #6f7784;
+  --muted: #78818d;
   --green: #4d97ff;
   --green-dark: #337fe6;
-  --pale: #eaf3ff;
-  --line: #e3e8ef;
+  --pale: #edf5ff;
+  --line: #e6eaf0;
   --paper: #fff;
   --coral: #ffab19;
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   color: var(--ink);
-  background: #f5f7fa;
+  background: #fff;
 }
 
 body {
-  background: #f5f7fa;
+  background: #fff;
 }
 
 .app-shell {
-  max-width: 1440px;
-  grid-template-columns: 210px minmax(430px, 720px) 260px;
-  gap: 32px;
+  max-width: 1120px;
+  grid-template-columns: 190px minmax(0, 760px);
+  gap: 34px;
+  padding: 0 28px;
 }
 
 .sidebar {
   border-right: 1px solid var(--line);
-  padding-right: 20px;
+  padding: 28px 18px 24px 0;
+}
+
+.sidebar-note,
+.sidebar-footer,
+.right-rail {
+  display: none;
 }
 
 .brand,
@@ -33,89 +40,87 @@ body {
   letter-spacing: -0.5px;
 }
 
-.brand-mark {
-  border-radius: 9px;
+.brand-mark,
+.mobile-brand .brand-mark {
+  border-radius: 8px;
   background: #ffab19;
   color: #252b35;
   font: 800 17px/1 ui-sans-serif, system-ui, sans-serif;
 }
 
+.main-nav {
+  gap: 4px;
+  margin-top: 40px;
+}
+
 .nav-link {
-  border-radius: 9px;
-  color: #5f6876;
+  height: 42px;
+  border-radius: 8px;
+  color: #68717e;
 }
 
 .nav-link:hover,
 .nav-link.active {
-  background: #eaf3ff;
+  background: var(--pale);
   color: #2874d0;
-}
-
-.sidebar-note,
-.right-rail .today-card,
-.right-rail .little-note {
-  display: none;
 }
 
 .main-column {
   padding-top: 28px;
 }
 
+.topbar {
+  margin-bottom: 20px;
+}
+
 .topbar h1,
-.welcome-copy h2,
 .page-intro h2,
 .section-heading h2 {
-  letter-spacing: -0.5px;
+  letter-spacing: -0.6px;
 }
 
-.welcome-card {
-  min-height: 170px;
-  border-radius: 12px;
-  border-bottom: 5px solid #ffab19;
-  background: #4d97ff;
-  color: #fff;
+.eyebrow {
+  color: #818b98;
 }
 
-.welcome-copy h2 em,
-.page-intro h2 em,
-.app-dialog h2 em {
-  color: #ffcf70;
+.search-box {
+  border-color: var(--line);
+  border-radius: 8px;
+  background: #fff;
 }
 
-.welcome-copy .eyebrow,
-.welcome-copy p {
-  color: #eaf3ff;
+.section-heading {
+  margin-top: 20px;
 }
 
-.welcome-art {
-  display: none;
+.section-heading h2 {
+  font-size: 17px;
 }
 
 .card,
-.rail-card,
 .person-card,
 .project-card {
   border-color: var(--line);
-  border-radius: 12px;
-  box-shadow: 0 1px 2px rgb(27 43 65 / 4%);
+  border-radius: 9px;
+  box-shadow: none;
 }
 
 .composer {
-  padding: 14px 16px;
+  padding: 12px 14px;
 }
 
 .avatar {
-  border-radius: 10px;
+  border-radius: 8px;
 }
 
 .avatar-small,
 .avatar-you {
-  background: #eaf3ff;
+  background: var(--pale);
   color: #2874d0;
 }
 
 .primary-button {
-  border-radius: 8px;
+  border-radius: 7px;
   background: #ffab19;
   color: #252b35;
 }
@@ -131,7 +136,7 @@ body {
 }
 
 .post-card {
-  padding: 15px 16px 12px;
+  padding: 14px 15px 11px;
 }
 
 .action-button:hover,
@@ -141,17 +146,18 @@ body {
 
 .follow-button {
   border-color: #c9def8;
-  background: #eaf3ff;
+  border-radius: 7px;
+  background: var(--pale);
   color: #2874d0;
 }
 
 .project-cover {
-  background: linear-gradient(135deg, #eaf3ff, #d5e8ff);
+  background: linear-gradient(135deg, #edf5ff, #dcecff);
 }
 
 .project-cover:before,
 .project-cover:after {
-  background: #b8d7ff;
+  background: #c5dfff;
 }
 
 .project-cover:after {
@@ -159,32 +165,55 @@ body {
 }
 
 .project-cover-mark {
-  border-radius: 14px;
+  border-radius: 10px;
   color: #2874d0;
 }
 
 .project-dialog,
 .app-dialog {
-  border-radius: 14px;
-  box-shadow: 0 18px 55px rgb(24 43 68 / 20%);
+  border-radius: 12px;
+  box-shadow: 0 18px 55px rgb(24 43 68 / 18%);
 }
 
 .project-dialog::backdrop,
 .app-dialog::backdrop {
-  background: rgb(25 39 57 / 55%);
-  backdrop-filter: blur(2px);
+  background: rgb(25 39 57 / 48%);
 }
 
 .upload-dialog form input,
 .upload-dialog form textarea,
+.profile-dialog input,
 .comment-form input,
 .search-box {
   border-color: var(--line);
-  border-radius: 8px;
+  border-radius: 7px;
+}
+
+.profile-dialog form {
+  display: grid;
+  gap: 9px;
+}
+
+.profile-dialog label {
+  margin-top: 8px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.profile-dialog input {
+  width: 100%;
+  padding: 11px;
+  outline-color: #4d97ff;
+}
+
+.profile-dialog .upload-submit-button {
+  width: 100%;
+  margin-top: 6px;
+  padding: 12px;
 }
 
 .toast {
-  border-radius: 8px;
+  border-radius: 7px;
   background: #252b35;
 }
 
@@ -206,20 +235,13 @@ body {
 
   .mobile-brand .brand-mark {
     border-radius: 7px;
-    background: #ffab19;
-    color: #252b35;
   }
 
   .mobile-nav .nav-link {
-    border-radius: 8px;
+    border-radius: 7px;
   }
 
-  .welcome-card {
-    min-height: 160px;
-    border-radius: 11px;
-  }
-
-  .project-cover {
-    height: 125px;
+  .section-heading {
+    margin-top: 18px;
   }
 }

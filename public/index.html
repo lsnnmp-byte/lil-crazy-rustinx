@@ -42,10 +42,6 @@
         </header>
 
         <section class="view-panel" id="home-view">
-          <div class="welcome-card">
-            <div class="welcome-copy"><span class="eyebrow">SCRATCH COMMUNITY</span><h2>Create. Play.<br><em>Share.</em></h2><p>Show what you made and find something fun to play.</p></div>
-            <div class="welcome-art" aria-hidden="true"><span class="sun">☼</span><span class="hill hill-back"></span><span class="hill hill-front"></span><span class="flower flower-one">✿</span><span class="flower flower-two">✿</span></div>
-          </div>
           <div class="section-heading"><div><span class="eyebrow">COMMUNITY</span><h2>What people made</h2></div><button class="text-button" data-view="explore">Explore all <span>↗</span></button></div>
           <section class="composer card">
             <div class="composer-top"><span class="avatar avatar-you" id="composer-avatar">M</span><textarea id="post-input" maxlength="500" rows="2" placeholder="What’s on your mind, Maya?"></textarea></div>
@@ -93,6 +89,17 @@
       </form>
       <p class="helper-note" id="upload-note">No account needed. Only upload projects you have permission to share. Maximum file size: 4 MB.</p>
       <p class="form-error" id="upload-error" role="alert"></p>
+    </dialog>
+
+    <dialog id="profile-dialog" class="app-dialog profile-dialog">
+      <button class="dialog-close" data-close-dialog="profile-dialog" aria-label="Close dialog">×</button>
+      <span class="eyebrow">YOUR PROFILE</span><h2>Change your <em>name.</em></h2>
+      <form id="profile-form">
+        <label for="profile-name">Display name</label>
+        <input id="profile-name" name="name" maxlength="48" minlength="2" required>
+        <button class="primary-button upload-submit-button" id="profile-save" type="submit">Save name</button>
+      </form>
+      <p class="form-error" id="profile-error" role="alert"></p>
     </dialog>
 
     <dialog id="project-dialog" class="project-dialog">

@@ -80,6 +80,14 @@ async function route(req, res) {
   if (!pathname.startsWith("/api/")) throw fail("Not found.", 404);
   const visitor = await community.getOrCreateVisitor(req);
   if (req.method === "GET" && pathname === "/api/me") return sendJson(res, 200, { user: visitor });
+  if (req.method === "PATCH" && pathname === "/api/me") {
+    const body = await readJson(req);
+    const name = typeof body.name === "string" ? body.name.trim() : "";
+    if (name.length < 2 || name.length > 48) throw fail("Display names must be between 2 and 48 characters.");
+    const user = await community.updateVisitorName(visitor.id, name);
+    if (!user) throw fail("Guest profile not found.", 404);
+    return sendJson(res, 200, { user });
+  }
   if (req.method === "GET" && pathname === "/api/feed") {
     return sendJson(res, 200, { posts: await community.getFeed(visitor.id, url.searchParams.get("q") || "") });
   }

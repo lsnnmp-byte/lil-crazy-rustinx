@@ -166,6 +166,24 @@ test("rejects archives without a Scratch project.json and stage", async () => {
   assert.equal(noStageResponse.status, 400);
 });
 
+test("guest can change their display name and invalid names are rejected", async () => {
+  const guest = { "x-visitor-id": "rename-guest-0001", "x-visitor-name": "Old Guest" };
+  const renamed = await fetch(`${baseUrl}/api/me`, {
+    method: "PATCH",
+    headers: { ...guest, "content-type": "application/json" },
+    body: JSON.stringify({ name: "New Display Name" }),
+  });
+  assert.equal(renamed.status, 200);
+  assert.equal((await renamed.json()).user.name, "New Display Name");
+
+  const invalid = await fetch(`${baseUrl}/api/me`, {
+    method: "PATCH",
+    headers: { ...guest, "content-type": "application/json" },
+    body: JSON.stringify({ name: " " }),
+  });
+  assert.equal(invalid.status, 400);
+});
+
 test("guest social activity persists across server restarts without signing in", async () => {
   const guest = { "x-visitor-id": "persistence-tester-0001", "x-visitor-name": "Persistence Tester" };
   const otherGuest = { "x-visitor-id": "other-guest-person-0002", "x-visitor-name": "Other Guest" };
