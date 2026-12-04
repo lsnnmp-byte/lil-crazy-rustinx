@@ -7,12 +7,11 @@ const handler = require("../api/index");
 const { resolveApiPath } = handler;
 const { getQueryRoute } = handler;
 
-test("Vercel rewrites map supported API routes to the shared handler", () => {
+test("Vercel catch-all function delegates API paths to the shared handler", () => {
   const config = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "vercel.json"), "utf8"));
-  const rewrites = new Map(config.rewrites.map(({ source, destination }) => [source, destination]));
-  assert.equal(rewrites.get("/api/me"), "/api/index?route=me");
-  assert.equal(rewrites.get("/api/projects/:projectId/download"), "/api/index?route=projects/:projectId/download");
-  assert.equal(rewrites.get("/api/posts/:postId/comments"), "/api/index?route=posts/:postId/comments");
+  assert.equal(require("../api/[...path]"), handler);
+  assert.equal(config.functions["api/[...path].js"].maxDuration, 30);
+  assert.equal(config.rewrites, undefined);
 });
 
 test("resolves direct and Vercel-rewritten API paths consistently", () => {

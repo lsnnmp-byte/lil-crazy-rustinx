@@ -1,52 +1,9 @@
 {
   "version": 2,
-  "rewrites": [
-    {
-      "source": "/api/me",
-      "destination": "/api/index?route=me"
-    },
-    {
-      "source": "/api/feed",
-      "destination": "/api/index?route=feed"
-    },
-    {
-      "source": "/api/people",
-      "destination": "/api/index?route=people"
-    },
-    {
-      "source": "/api/people/:personId/follow",
-      "destination": "/api/index?route=people/:personId/follow"
-    },
-    {
-      "source": "/api/projects",
-      "destination": "/api/index?route=projects"
-    },
-    {
-      "source": "/api/projects/:projectId/file",
-      "destination": "/api/index?route=projects/:projectId/file"
-    },
-    {
-      "source": "/api/projects/:projectId/download",
-      "destination": "/api/index?route=projects/:projectId/download"
-    },
-    {
-      "source": "/api/projects/:projectId",
-      "destination": "/api/index?route=projects/:projectId"
-    },
-    {
-      "source": "/api/posts",
-      "destination": "/api/index?route=posts"
-    },
-    {
-      "source": "/api/posts/:postId/like",
-      "destination": "/api/index?route=posts/:postId/like"
-    },
-    {
-      "source": "/api/posts/:postId/comments",
-      "destination": "/api/index?route=posts/:postId/comments"
-    }
-  ],
   "functions": {
+    "api/[...path].js": {
+      "maxDuration": 30
+    },
     "api/index.js": {
       "maxDuration": 30
     }
