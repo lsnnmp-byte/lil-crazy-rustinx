@@ -7,6 +7,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { deflateRawSync } = require("node:zlib");
 const { after, before, test } = require("node:test");
+const { createClient } = require("@libsql/client");
 
 const temporaryDirectory = fs.mkdtempSync(path.join(os.tmpdir(), "gather-projects-test-"));
 let server;
@@ -97,6 +98,9 @@ async function availablePort() {
 }
 
 before(async () => {
+  const legacyDatabase = createClient({ url: `file:${path.join(temporaryDirectory, "gather.db")}` });
+  await legacyDatabase.execute("CREATE TABLE users (id TEXT PRIMARY KEY, name TEXT NOT NULL, username TEXT NOT NULL UNIQUE, bio TEXT NOT NULL DEFAULT '')");
+  await legacyDatabase.close();
   port = await availablePort();
   baseUrl = `http://127.0.0.1:${port}`;
   await startServer();
@@ -182,6 +186,89 @@ test("guest can change their display name and invalid names are rejected", async
     body: JSON.stringify({ name: " " }),
   });
   assert.equal(invalid.status, 400);
+});
+
+test("accounts register, log in, and keep their identity in an http-only session", async () => {
+  const credentials = { username: "Studio_User", password: "correct horse battery staple" };
+  const registered = await fetch(`${baseUrl}/api/auth/register`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(credentials),
+  });
+  assert.equal(registered.status, 201);
+  const registrationCookie = registered.headers.get("set-cookie");
+  assert.match(registrationCookie, /HttpOnly/);
+  assert.match(registrationCookie, /SameSite=Lax/);
+  const registrationSession = registrationCookie.split(";", 1)[0];
+  const account = await registered.json();
+  assert.equal(account.user.username, "studio_user");
+  assert.equal(account.authenticated, true);
+  assert.equal("passwordHash" in account.user, false);
+
+  const authenticatedHeaders = {
+    cookie: registrationSession,
+    "x-visitor-id": "spoofed-guest-account-01",
+    "x-visitor-name": "Spoofed Guest",
+  };
+  const me = await fetch(`${baseUrl}/api/me`, { headers: authenticatedHeaders });
+  const sessionUser = await me.json();
+  assert.equal(sessionUser.authenticated, true);
+  assert.equal(sessionUser.user.id, account.user.id);
+  assert.equal(sessionUser.user.name, "studio_user");
+
+  const post = await fetch(`${baseUrl}/api/posts`, {
+    method: "POST",
+    headers: { ...authenticatedHeaders, "content-type": "application/json" },
+    body: JSON.stringify({ text: "Posted from my account." }),
+  });
+  assert.equal(post.status, 201);
+  assert.equal((await post.json()).post.userId, account.user.id);
+
+  const duplicate = await fetch(`${baseUrl}/api/auth/register`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(credentials),
+  });
+  assert.equal(duplicate.status, 409);
+
+  const invalidUsername = await fetch(`${baseUrl}/api/auth/register`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ username: "ab", password: credentials.password }),
+  });
+  assert.equal(invalidUsername.status, 400);
+
+  const malformedBody = await fetch(`${baseUrl}/api/auth/register`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: "null",
+  });
+  assert.equal(malformedBody.status, 400);
+
+  const login = await fetch(`${baseUrl}/api/auth/login`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ username: "STUDIO_USER", password: credentials.password }),
+  });
+  assert.equal(login.status, 200);
+  assert.equal((await login.json()).user.id, account.user.id);
+  const loginCookie = login.headers.get("set-cookie").split(";", 1)[0];
+
+  const wrongPassword = await fetch(`${baseUrl}/api/auth/login`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ username: credentials.username, password: "incorrect password" }),
+  });
+  assert.equal(wrongPassword.status, 401);
+
+  const logout = await fetch(`${baseUrl}/api/auth/logout`, {
+    method: "POST",
+    headers: { cookie: loginCookie },
+  });
+  assert.equal(logout.status, 200);
+  assert.match(logout.headers.get("set-cookie"), /Max-Age=0/);
+  const afterLogout = await fetch(`${baseUrl}/api/me`, { headers: { cookie: loginCookie } });
+  assert.equal((await afterLogout.json()).authenticated, false);
 });
 
 test("guest social activity persists across server restarts without signing in", async () => {

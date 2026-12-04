@@ -99,7 +99,28 @@
         <input id="profile-name" name="name" maxlength="48" minlength="2" required>
         <button class="primary-button upload-submit-button" id="profile-save" type="submit">Save name</button>
       </form>
+      <div class="account-controls">
+        <p id="account-status">Browsing as a guest.</p>
+        <button class="secondary-button" id="auth-open" type="button">Log in or sign up</button>
+        <button class="text-button hidden" id="logout-button" type="button">Log out</button>
+      </div>
       <p class="form-error" id="profile-error" role="alert"></p>
+    </dialog>
+
+    <dialog id="auth-dialog" class="app-dialog auth-dialog">
+      <button class="dialog-close" data-close-dialog="auth-dialog" aria-label="Close dialog">×</button>
+      <span class="eyebrow">YOUR ACCOUNT</span><h2 id="auth-heading">Log in.</h2>
+      <p id="auth-description">Sign in with your username and password.</p>
+      <form id="auth-form">
+        <label for="auth-username">Username</label>
+        <input id="auth-username" name="username" minlength="3" maxlength="16" pattern="[A-Za-z0-9_]{3,16}" autocomplete="username" required>
+        <label for="auth-password">Password</label>
+        <input id="auth-password" name="password" type="password" minlength="8" maxlength="128" autocomplete="current-password" required>
+        <button class="primary-button upload-submit-button" id="auth-submit" type="submit">Log in</button>
+      </form>
+      <p class="form-error" id="auth-error" role="alert"></p>
+      <p class="auth-switch"><span id="auth-switch-copy">New here?</span> <button class="text-button" id="auth-mode-toggle" type="button">Create an account</button></p>
+      <p class="helper-note">Usernames are 3–16 letters, numbers, or underscores. Passwords must be at least 8 characters.</p>
     </dialog>
 
     <dialog id="project-dialog" class="project-dialog">

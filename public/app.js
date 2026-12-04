@@ -3,6 +3,8 @@ const state = {
   visitorId: storedVisitorId || crypto.randomUUID(),
   visitorName: localStorage.getItem("gather-visitor-name") || `Guest ${Math.floor(100 + Math.random() * 900)}`,
   user: null,
+  authenticated: false,
+  authMode: "login",
   posts: [],
   people: [],
   projects: [],
@@ -64,6 +66,27 @@ function updateProfile() {
   $("#nav-avatar").textContent = initials(name);
   $("#composer-avatar").textContent = initials(name);
   $("#post-input").placeholder = `What’s on your mind, ${name.split(" ")[0]}?`;
+}
+
+function updateAccountControls() {
+  $("#account-status").textContent = state.authenticated
+    ? `Signed in as @${state.user.username}.`
+    : "Browsing as a guest.";
+  $("#auth-open").classList.toggle("hidden", state.authenticated);
+  $("#logout-button").classList.toggle("hidden", !state.authenticated);
+}
+
+function setAuthMode(mode) {
+  state.authMode = mode;
+  const registering = mode === "register";
+  $("#auth-heading").textContent = registering ? "Create your account." : "Log in.";
+  $("#auth-description").textContent = registering
+    ? "Choose a username and password to save your account."
+    : "Sign in with your username and password.";
+  $("#auth-submit").textContent = registering ? "Create account" : "Log in";
+  $("#auth-password").autocomplete = registering ? "new-password" : "current-password";
+  $("#auth-switch-copy").textContent = registering ? "Already have an account?" : "New here?";
+  $("#auth-mode-toggle").textContent = registering ? "Log in instead" : "Create an account";
 }
 
 function postCard(post) {
@@ -159,10 +182,46 @@ function updateDisplayName() {
   $("#profile-name").focus();
 }
 
+function openAuthDialog() {
+  $("#profile-dialog").close();
+  $("#auth-error").textContent = "";
+  $("#auth-form").reset();
+  setAuthMode("login");
+  $("#auth-dialog").showModal();
+  $("#auth-username").focus();
+}
+
+async function logout() {
+  try {
+    await api("/api/auth/logout", { method: "POST" });
+    const response = await api("/api/me");
+    state.user = response.user;
+    state.authenticated = false;
+    state.visitorName = response.user.name;
+    localStorage.setItem("gather-visitor-name", state.visitorName);
+    updateProfile();
+    updateAccountControls();
+    setView(state.view);
+    await refresh();
+    $("#profile-dialog").close();
+    toast("Signed out. You’re browsing as a guest.");
+  } catch (error) {
+    toast(error.message);
+  }
+}
+
 document.addEventListener("click", async (event) => {
   const nav = event.target.closest("[data-view]");
   if (nav) { setView(nav.dataset.view); return; }
   if (event.target.closest("#profile-nav, #mobile-profile")) return updateDisplayName();
+  if (event.target.closest("#auth-open")) return openAuthDialog();
+  if (event.target.closest("#auth-mode-toggle")) {
+    $("#auth-error").textContent = "";
+    $("#auth-form").reset();
+    setAuthMode(state.authMode === "login" ? "register" : "login");
+    return;
+  }
+  if (event.target.closest("#logout-button")) return logout();
 
   const follow = event.target.closest("[data-follow]");
   if (follow) {
@@ -200,6 +259,40 @@ document.addEventListener("click", async (event) => {
 });
 
 document.addEventListener("submit", async (event) => {
+  if (event.target.id === "auth-form") {
+    event.preventDefault();
+    const mode = state.authMode;
+    const submit = $("#auth-submit");
+    $("#auth-error").textContent = "";
+    submit.disabled = true;
+    submit.textContent = mode === "register" ? "Creating account…" : "Logging in…";
+    try {
+      const result = await api(`/api/auth/${mode}`, {
+        method: "POST",
+        body: JSON.stringify({
+          username: $("#auth-username").value,
+          password: $("#auth-password").value,
+        }),
+      });
+      state.user = result.user;
+      state.authenticated = true;
+      state.visitorName = result.user.name;
+      localStorage.setItem("gather-visitor-name", state.visitorName);
+      updateProfile();
+      updateAccountControls();
+      setView(state.view);
+      $("#auth-dialog").close();
+      toast(mode === "register" ? "Your account is ready." : "You’re logged in.");
+      refresh().catch((error) => toast(`You’re signed in, but the feed could not refresh: ${error.message}`));
+    } catch (error) {
+      $("#auth-error").textContent = error.message;
+    } finally {
+      submit.disabled = false;
+      submit.textContent = state.authMode === "register" ? "Create account" : "Log in";
+    }
+    return;
+  }
+
   if (event.target.id === "profile-form") {
     event.preventDefault();
     const name = $("#profile-name").value.trim();
@@ -334,9 +427,11 @@ async function start() {
   try {
     const response = await api("/api/me");
     state.user = response.user;
+    state.authenticated = Boolean(response.authenticated);
     state.visitorName = state.user.name;
     localStorage.setItem("gather-visitor-name", state.visitorName);
     updateProfile();
+    updateAccountControls();
     setView("home");
     await refresh();
     const projectId = new URLSearchParams(location.search).get("project");

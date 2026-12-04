@@ -5,6 +5,7 @@ const crypto = require("node:crypto");
 const { Readable } = require("node:stream");
 const { del, get, put } = require("@vercel/blob");
 const community = require("./lib/community");
+const { handleAuthRequest } = require("./lib/auth-routes");
 const { isScratchProject } = require("./lib/sb3");
 
 const PORT = Number(process.env.PORT || 4173);
@@ -98,8 +99,9 @@ async function route(req, res) {
     }
   }
   if (!pathname.startsWith("/api/")) throw fail("Not found.", 404);
+  if (await handleAuthRequest(req, res, pathname)) return;
   const visitor = await community.getOrCreateVisitor(req);
-  if (req.method === "GET" && pathname === "/api/me") return sendJson(res, 200, { user: visitor });
+  if (req.method === "GET" && pathname === "/api/me") return sendJson(res, 200, { user: visitor, authenticated: visitor.authenticated });
   if (req.method === "PATCH" && pathname === "/api/me") {
     const body = await readJson(req);
     const name = typeof body.name === "string" ? body.name.trim() : "";
