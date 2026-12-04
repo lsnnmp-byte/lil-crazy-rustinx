@@ -15,4 +15,6 @@ test("resolves direct and Vercel-rewritten API paths consistently", () => {
   assert.equal(resolveApiPath(new URL("https://example.test/api/projects/")), "/api/projects");
   assert.equal(resolveApiPath(new URL("https://example.test/api/index?path=projects")), "/api/projects");
   assert.equal(resolveApiPath(new URL("https://example.test/api/index?path=projects/")), "/api/projects");
+  assert.equal(resolveApiPath(new URL("https://example.test/?path=projects")), "/api/projects");
+  assert.equal(resolveApiPath(new URL("https://example.test/"), "projects"), "/api/projects");
 });
