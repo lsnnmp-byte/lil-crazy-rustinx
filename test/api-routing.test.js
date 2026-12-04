@@ -5,6 +5,7 @@ const path = require("node:path");
 const { test } = require("node:test");
 const handler = require("../api/index");
 const { resolveApiPath } = handler;
+const { getQueryRoute } = handler;
 
 test("Vercel rewrite forwards API paths with a named catch-all parameter", () => {
   const config = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "vercel.json"), "utf8"));
@@ -17,8 +18,15 @@ test("resolves direct and Vercel-rewritten API paths consistently", () => {
   assert.equal(resolveApiPath(new URL("https://example.test/api/projects/")), "/api/projects");
   assert.equal(resolveApiPath(new URL("https://example.test/api/index?route=projects")), "/api/projects");
   assert.equal(resolveApiPath(new URL("https://example.test/api/index?route=projects/")), "/api/projects");
+  assert.equal(resolveApiPath(new URL("https://example.test/api/index"), "projects"), "/api/projects");
   assert.equal(resolveApiPath(new URL("https://example.test/?path=projects")), "/api/projects");
   assert.equal(resolveApiPath(new URL("https://example.test/"), "projects"), "/api/projects");
+});
+
+test("reads rewritten route from Vercel query parameters", () => {
+  assert.equal(getQueryRoute({ route: "projects" }), "projects");
+  assert.equal(getQueryRoute({ endpoint: "projects" }), "projects");
+  assert.equal(getQueryRoute({ path: ["projects"] }), "projects");
 });
 
 test("reports when Vercel is missing its hosted database URL", async () => {

@@ -190,11 +190,16 @@ function resolveApiPath(url, queryRoute = "") {
   return apiPath.replace(/\/+$/, "") || "/api";
 }
 
+function getQueryRoute(query = {}) {
+  const value = query.route || query.endpoint || query.path || "";
+  return Array.isArray(value) ? value[0] || "" : value;
+}
+
 module.exports = async function handler(req, res) {
   const requestId = crypto.randomUUID();
   const startedAt = performance.now();
   const url = new URL(req.url, "https://vercel.local");
-  const queryRoute = Array.isArray(req.query?.route) ? req.query.route[0] : req.query?.route;
+  const queryRoute = getQueryRoute(req.query);
   const pathname = resolveApiPath(url, queryRoute);
   res.on("finish", () => log("request_complete", {
     requestId,
@@ -221,3 +226,4 @@ module.exports = async function handler(req, res) {
 
 module.exports.config = { api: { bodyParser: false } };
 module.exports.resolveApiPath = resolveApiPath;
+module.exports.getQueryRoute = getQueryRoute;
