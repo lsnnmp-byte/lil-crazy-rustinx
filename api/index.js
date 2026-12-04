@@ -98,23 +98,26 @@ async function downloadProject(res, project) {
 async function route(req, res, pathname, url) {
   await community.initDatabase();
   if (await handleAuthRequest(req, res, pathname)) return;
-  const visitor = await community.getOrCreateVisitor(req);
+  const user = await community.getAuthenticatedUser(req);
 
-  if (req.method === "GET" && pathname === "/api/me") return sendJson(res, 200, { user: visitor, authenticated: visitor.authenticated });
+  if (req.method === "GET" && pathname === "/api/me") {
+    if (!user) throw fail("Log in or create an account to continue.", 401);
+    return sendJson(res, 200, { user, authenticated: true });
+  }
   if (req.method === "PATCH" && pathname === "/api/me") {
+    if (!user) throw fail("Log in or create an account to continue.", 401);
     const body = await readJson(req);
     const name = typeof body.name === "string" ? body.name.trim() : "";
     if (name.length < 2 || name.length > 48) throw fail("Display names must be between 2 and 48 characters.");
-    const user = await community.updateVisitorName(visitor.id, name);
-    if (!user) throw fail("Guest profile not found.", 404);
-    return sendJson(res, 200, { user });
+    const updatedUser = await community.updateUserName(user.id, name);
+    if (!updatedUser) throw fail("Account not found.", 404);
+    return sendJson(res, 200, { user: updatedUser });
   }
   if (req.method === "GET" && pathname === "/api/feed") {
-    return sendJson(res, 200, { posts: await community.getFeed(visitor.id, url.searchParams.get("q") || "") });
+    return sendJson(res, 200, { posts: await community.getFeed(user?.id || "", url.searchParams.get("q") || "") });
   }
-  if (req.method === "GET" && pathname === "/api/people") return sendJson(res, 200, { people: await community.getPeople(visitor.id) });
+  if (req.method === "GET" && pathname === "/api/people") return sendJson(res, 200, { people: await community.getPeople(user?.id || "") });
   if (req.method === "GET" && pathname === "/api/projects") return sendJson(res, 200, { projects: await community.listProjects() });
-  if (req.method === "POST" && pathname === "/api/projects") return uploadProject(req, res, visitor);
 
   const projectDownload = pathname.match(/^\/api\/projects\/([0-9a-f-]{36})\/download$/i);
   if (req.method === "GET" && projectDownload) {
@@ -143,15 +146,17 @@ async function route(req, res, pathname, url) {
     return sendJson(res, 200, { project });
   }
 
+  if (!user) throw fail("Log in or create an account to continue.", 401);
+  if (req.method === "POST" && pathname === "/api/projects") return uploadProject(req, res, user);
   if (req.method === "POST" && pathname === "/api/posts") {
     const body = await readJson(req);
     const text = typeof body.text === "string" ? body.text.trim() : "";
     if (!text || text.length > 500) throw fail("Posts must be between 1 and 500 characters.");
-    return sendJson(res, 201, { post: await community.createPost(visitor.id, text) });
+    return sendJson(res, 201, { post: await community.createPost(user.id, text) });
   }
   const likeMatch = pathname.match(/^\/api\/posts\/([^/]+)\/like$/);
   if (req.method === "POST" && likeMatch) {
-    const result = await community.toggleLike(likeMatch[1], visitor.id);
+    const result = await community.toggleLike(likeMatch[1], user.id);
     if (!result) throw fail("Post not found.", 404);
     return sendJson(res, 200, result);
   }
@@ -160,13 +165,13 @@ async function route(req, res, pathname, url) {
     const body = await readJson(req);
     const text = typeof body.text === "string" ? body.text.trim() : "";
     if (!text || text.length > 280) throw fail("Comments must be between 1 and 280 characters.");
-    const comment = await community.addComment(commentMatch[1], visitor.id, text);
+    const comment = await community.addComment(commentMatch[1], user.id, text);
     if (!comment) throw fail("Post not found.", 404);
     return sendJson(res, 201, { comment });
   }
   const followMatch = pathname.match(/^\/api\/people\/([^/]+)\/follow$/);
   if (req.method === "POST" && followMatch) {
-    const following = await community.toggleFollow(visitor.id, followMatch[1]);
+    const following = await community.toggleFollow(user.id, followMatch[1]);
     if (following === null) throw fail("Person not found.", 404);
     return sendJson(res, 200, { following });
   }

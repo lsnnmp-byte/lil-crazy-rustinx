@@ -11,6 +11,7 @@ const { isScratchProject } = require("./lib/sb3");
 const PORT = Number(process.env.PORT || 4173);
 const HOST = process.env.HOST || "127.0.0.1";
 const PROJECT_STORAGE_DIR = process.env.PROJECT_STORAGE_DIR || path.join(__dirname, "data", "projects");
+const USE_BLOB_STORAGE = Boolean(process.env.VERCEL || process.env.VERCEL_ENV) || __dirname === "/var/task";
 const MAX_PROJECT_SIZE = 4 * 1024 * 1024;
 
 function log(event, fields = {}) {
@@ -100,32 +101,38 @@ async function route(req, res) {
   }
   if (!pathname.startsWith("/api/")) throw fail("Not found.", 404);
   if (await handleAuthRequest(req, res, pathname)) return;
-  const visitor = await community.getOrCreateVisitor(req);
-  if (req.method === "GET" && pathname === "/api/me") return sendJson(res, 200, { user: visitor, authenticated: visitor.authenticated });
+  const user = await community.getAuthenticatedUser(req);
+  if (req.method === "GET" && pathname === "/api/me") {
+    if (!user) throw fail("Log in or create an account to continue.", 401);
+    return sendJson(res, 200, { user, authenticated: true });
+  }
   if (req.method === "PATCH" && pathname === "/api/me") {
+    if (!user) throw fail("Log in or create an account to continue.", 401);
     const body = await readJson(req);
     const name = typeof body.name === "string" ? body.name.trim() : "";
     if (name.length < 2 || name.length > 48) throw fail("Display names must be between 2 and 48 characters.");
-    const user = await community.updateVisitorName(visitor.id, name);
-    if (!user) throw fail("Guest profile not found.", 404);
-    return sendJson(res, 200, { user });
+    const updatedUser = await community.updateUserName(user.id, name);
+    if (!updatedUser) throw fail("Account not found.", 404);
+    return sendJson(res, 200, { user: updatedUser });
   }
   if (req.method === "GET" && pathname === "/api/feed") {
-    return sendJson(res, 200, { posts: await community.getFeed(visitor.id, url.searchParams.get("q") || "") });
+    return sendJson(res, 200, { posts: await community.getFeed(user?.id || "", url.searchParams.get("q") || "") });
   }
-  if (req.method === "GET" && pathname === "/api/people") return sendJson(res, 200, { people: await community.getPeople(visitor.id) });
+  if (req.method === "GET" && pathname === "/api/people") return sendJson(res, 200, { people: await community.getPeople(user?.id || "") });
   if (req.method === "GET" && pathname === "/api/projects") return sendJson(res, 200, { projects: await community.listProjects() });
 
+  const isProjectRead = req.method === "GET" && /^\/api\/projects\/[0-9a-f-]{36}(?:\/(?:file|download))?$/i.test(pathname);
+  if (!user && !isProjectRead) throw fail("Log in or create an account to continue.", 401);
   if (req.method === "POST" && pathname === "/api/posts") {
     const body = await readJson(req);
     const text = typeof body.text === "string" ? body.text.trim() : "";
     if (!text || text.length > 500) throw fail("Posts must be between 1 and 500 characters.");
-    return sendJson(res, 201, { post: await community.createPost(visitor.id, text) });
+    return sendJson(res, 201, { post: await community.createPost(user.id, text) });
   }
 
   const likeMatch = pathname.match(/^\/api\/posts\/([^/]+)\/like$/);
   if (req.method === "POST" && likeMatch) {
-    const result = await community.toggleLike(likeMatch[1], visitor.id);
+    const result = await community.toggleLike(likeMatch[1], user.id);
     if (!result) throw fail("Post not found.", 404);
     return sendJson(res, 200, result);
   }
@@ -135,14 +142,14 @@ async function route(req, res) {
     const body = await readJson(req);
     const text = typeof body.text === "string" ? body.text.trim() : "";
     if (!text || text.length > 280) throw fail("Comments must be between 1 and 280 characters.");
-    const comment = await community.addComment(commentMatch[1], visitor.id, text);
+    const comment = await community.addComment(commentMatch[1], user.id, text);
     if (!comment) throw fail("Post not found.", 404);
     return sendJson(res, 201, { comment });
   }
 
   const followMatch = pathname.match(/^\/api\/people\/([^/]+)\/follow$/);
   if (req.method === "POST" && followMatch) {
-    const following = await community.toggleFollow(visitor.id, followMatch[1]);
+    const following = await community.toggleFollow(user.id, followMatch[1]);
     if (following === null) throw fail("Person not found.", 404);
     return sendJson(res, 200, { following });
   }
@@ -154,14 +161,13 @@ async function route(req, res) {
     const file = await readBody(req, MAX_PROJECT_SIZE);
     if (!isScratchProject(file)) throw fail("Upload a valid Scratch 3 .sb3 project containing project.json and a stage.");
     const id = crypto.randomUUID();
-    const isVercel = Boolean(process.env.VERCEL);
-    const blobPath = isVercel ? `gather/projects/${id}.sb3` : path.join(PROJECT_STORAGE_DIR, `${id}.sb3`);
-    const storedBlob = isVercel ? await put(blobPath, file, {
+    const blobPath = USE_BLOB_STORAGE ? `gather/projects/${id}.sb3` : path.join(PROJECT_STORAGE_DIR, `${id}.sb3`);
+    const storedBlob = USE_BLOB_STORAGE ? await put(blobPath, file, {
       access: "public",
       addRandomSuffix: false,
       contentType: "application/x.scratch.sb3",
     }) : null;
-    if (!isVercel) {
+    if (!USE_BLOB_STORAGE) {
       fs.mkdirSync(PROJECT_STORAGE_DIR, { recursive: true });
       fs.writeFileSync(blobPath, file);
     }
@@ -170,7 +176,7 @@ async function route(req, res) {
         id,
         title,
         description,
-        userId: visitor.id,
+        userId: user.id,
         createdAt: new Date().toISOString(),
         size: file.length,
         fileUrl: storedBlob?.url || `/api/projects/${id}/file`,
@@ -187,7 +193,7 @@ async function route(req, res) {
   const downloadMatch = pathname.match(/^\/api\/projects\/([0-9a-f-]{36})\/download$/i);
   if (req.method === "GET" && downloadMatch) {
     const project = await community.getProject(downloadMatch[1]);
-    if (project && process.env.VERCEL) return streamBlobProject(res, project, true);
+    if (project && USE_BLOB_STORAGE) return streamBlobProject(res, project, true);
     if (!project || !fs.existsSync(project.blobPath)) throw fail("Project not found.", 404);
     const safeTitle = project.title.replace(/[^a-z0-9_-]/gi, "_");
     res.writeHead(200, {
@@ -201,7 +207,7 @@ async function route(req, res) {
   const fileMatch = pathname.match(/^\/api\/projects\/([0-9a-f-]{36})\/file$/i);
   if (req.method === "GET" && fileMatch) {
     const project = await community.getProject(fileMatch[1]);
-    if (project && process.env.VERCEL) return streamBlobProject(res, project);
+    if (project && USE_BLOB_STORAGE) return streamBlobProject(res, project);
     if (!project || !fs.existsSync(project.blobPath)) throw fail("Project not found.", 404);
     res.writeHead(200, {
       "content-type": "application/x.scratch.sb3",
@@ -241,7 +247,11 @@ const server = http.createServer((req, res) => {
 
 async function start() {
   await community.initDatabase();
-  server.listen(PORT, HOST, () => log("server_started", { host: HOST, port: PORT }));
+  server.listen(PORT, HOST, () => log("server_started", {
+    host: HOST,
+    port: PORT,
+    projectStorage: USE_BLOB_STORAGE ? "vercel_blob" : "filesystem",
+  }));
 }
 
 start().catch((error) => {

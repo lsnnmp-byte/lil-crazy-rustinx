@@ -21,7 +21,8 @@ async function startServer() {
       ...process.env,
       HOST: "127.0.0.1",
       PORT: String(port),
-      SOCIAL_DATA_FILE: path.join(temporaryDirectory, "social.json"),
+      TURSO_DATABASE_URL: "",
+      TURSO_AUTH_TOKEN: "",
       DATABASE_URL: `file:${path.join(temporaryDirectory, "gather.db")}`,
       PROJECT_STORAGE_DIR: path.join(temporaryDirectory, "projects"),
     },
@@ -31,7 +32,7 @@ async function startServer() {
     if (server.exitCode !== null) throw new Error(`Test server exited with code ${server.exitCode}`);
     try {
       const response = await fetch(`${baseUrl}/api/me`);
-      if (response.ok) return;
+      if (response.ok || response.status === 401) return;
     } catch {}
     await new Promise((resolve) => setTimeout(resolve, 50));
   }
@@ -97,9 +98,46 @@ async function availablePort() {
   return port;
 }
 
+async function registerAccount(username, password = "correct horse battery staple") {
+  const response = await fetch(`${baseUrl}/api/auth/register`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ username, password }),
+  });
+  assert.equal(response.status, 201);
+  return {
+    user: (await response.json()).user,
+    cookie: response.headers.get("set-cookie").split(";", 1)[0],
+  };
+}
+
 before(async () => {
   const legacyDatabase = createClient({ url: `file:${path.join(temporaryDirectory, "gather.db")}` });
   await legacyDatabase.execute("CREATE TABLE users (id TEXT PRIMARY KEY, name TEXT NOT NULL, username TEXT NOT NULL UNIQUE, bio TEXT NOT NULL DEFAULT '')");
+  await legacyDatabase.execute("CREATE TABLE posts (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, text TEXT NOT NULL, created_at TEXT NOT NULL)");
+  await legacyDatabase.execute("CREATE TABLE comments (id TEXT PRIMARY KEY, post_id TEXT NOT NULL, user_id TEXT NOT NULL, text TEXT NOT NULL, created_at TEXT NOT NULL)");
+  await legacyDatabase.execute("CREATE TABLE likes (post_id TEXT NOT NULL, user_id TEXT NOT NULL, PRIMARY KEY (post_id, user_id))");
+  await legacyDatabase.execute("CREATE TABLE follows (follower_id TEXT NOT NULL, followed_id TEXT NOT NULL, PRIMARY KEY (follower_id, followed_id))");
+  await legacyDatabase.execute({
+    sql: "INSERT INTO users (id, name, username) VALUES (?, ?, ?), (?, ?, ?)",
+    args: ["u-maya", "Maya Chen", "mayacreates", "old-guest-0001", "Old Guest", "oldguest"],
+  });
+  await legacyDatabase.execute({
+    sql: "INSERT INTO posts (id, user_id, text, created_at) VALUES (?, ?, ?, ?), (?, ?, ?, ?)",
+    args: ["p-1", "u-maya", "placeholder post", "2026-01-01", "old-post-0001", "old-guest-0001", "guest post", "2026-01-02"],
+  });
+  await legacyDatabase.execute({
+    sql: "INSERT INTO comments (id, post_id, user_id, text, created_at) VALUES (?, ?, ?, ?, ?)",
+    args: ["old-comment-0001", "old-post-0001", "u-maya", "old comment", "2026-01-03"],
+  });
+  await legacyDatabase.execute({
+    sql: "INSERT INTO likes (post_id, user_id) VALUES (?, ?)",
+    args: ["old-post-0001", "u-maya"],
+  });
+  await legacyDatabase.execute({
+    sql: "INSERT INTO follows (follower_id, followed_id) VALUES (?, ?)",
+    args: ["old-guest-0001", "u-maya"],
+  });
   await legacyDatabase.close();
   port = await availablePort();
   baseUrl = `http://127.0.0.1:${port}`;
@@ -111,16 +149,58 @@ after(async () => {
   fs.rmSync(temporaryDirectory, { recursive: true, force: true });
 });
 
+test("legacy guest and placeholder data is removed without seeding replacement content", async () => {
+  const [feedResponse, peopleResponse, projectResponse, meResponse] = await Promise.all([
+    fetch(`${baseUrl}/api/feed`),
+    fetch(`${baseUrl}/api/people`),
+    fetch(`${baseUrl}/api/projects`),
+    fetch(`${baseUrl}/api/me`),
+  ]);
+  assert.deepEqual((await feedResponse.json()).posts, []);
+  assert.deepEqual((await peopleResponse.json()).people, []);
+  assert.deepEqual((await projectResponse.json()).projects, []);
+  assert.equal(meResponse.status, 401);
+});
+
+test("unauthenticated visitors cannot create accounts or content implicitly", async () => {
+  const meResponse = await fetch(`${baseUrl}/api/me`, { headers: { "x-visitor-id": "not-an-account-01" } });
+  assert.equal(meResponse.status, 401);
+
+  const postResponse = await fetch(`${baseUrl}/api/posts`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ text: "Should require an account." }),
+  });
+  assert.equal(postResponse.status, 401);
+
+  const uploadResponse = await fetch(`${baseUrl}/api/projects`, {
+    method: "POST",
+    headers: { "content-type": "application/x.scratch.sb3", "x-project-title": "Unauthorized upload" },
+    body: makeProjectArchive(),
+  });
+  assert.equal(uploadResponse.status, 401);
+
+  const [feedResponse, peopleResponse] = await Promise.all([
+    fetch(`${baseUrl}/api/feed`),
+    fetch(`${baseUrl}/api/people`),
+  ]);
+  assert.deepEqual((await feedResponse.json()).posts, []);
+  assert.deepEqual((await peopleResponse.json()).people, []);
+  assert.equal(fs.existsSync(path.join(temporaryDirectory, "projects")), false);
+});
+
 test("valid Scratch project uploads are public, listed, and downloadable", async () => {
-  const visitorHeaders = { "x-visitor-id": "studio-tester-0001", "x-visitor-name": encodeURIComponent("Studio Tester") };
-  const meResponse = await fetch(`${baseUrl}/api/me`, { headers: visitorHeaders });
+  const { user, cookie } = await registerAccount("studio_creator");
+  const accountHeaders = { cookie };
+  const meResponse = await fetch(`${baseUrl}/api/me`, { headers: accountHeaders });
   assert.equal(meResponse.status, 200);
+  assert.equal((await meResponse.json()).user.id, user.id);
   const archive = makeProjectArchive();
 
   const uploadResponse = await fetch(`${baseUrl}/api/projects`, {
     method: "POST",
     headers: {
-      ...visitorHeaders,
+      ...accountHeaders,
       "content-type": "application/x.scratch.sb3",
       "x-project-title": encodeURIComponent("A small café ✨"),
       "x-project-description": "Walk around and explore.",
@@ -147,11 +227,11 @@ test("valid Scratch project uploads are public, listed, and downloadable", async
 });
 
 test("rejects archives without a Scratch project.json and stage", async () => {
-  const visitorHeaders = { "x-visitor-id": "archive-tester-0002", "x-visitor-name": encodeURIComponent("Archive Tester") };
+  const { cookie } = await registerAccount("archive_tester");
   const response = await fetch(`${baseUrl}/api/projects`, {
     method: "POST",
     headers: {
-      ...visitorHeaders,
+      cookie,
       "content-type": "application/x.scratch.sb3",
       "x-project-title": "Not a project",
     },
@@ -161,7 +241,7 @@ test("rejects archives without a Scratch project.json and stage", async () => {
   const noStageResponse = await fetch(`${baseUrl}/api/projects`, {
     method: "POST",
     headers: {
-      ...visitorHeaders,
+      cookie,
       "content-type": "application/x.scratch.sb3",
       "x-project-title": "No stage",
     },
@@ -170,11 +250,11 @@ test("rejects archives without a Scratch project.json and stage", async () => {
   assert.equal(noStageResponse.status, 400);
 });
 
-test("guest can change their display name and invalid names are rejected", async () => {
-  const guest = { "x-visitor-id": "rename-guest-0001", "x-visitor-name": "Old Guest" };
+test("signed-in users can change their display name and invalid names are rejected", async () => {
+  const { cookie } = await registerAccount("rename_user");
   const renamed = await fetch(`${baseUrl}/api/me`, {
     method: "PATCH",
-    headers: { ...guest, "content-type": "application/json" },
+    headers: { cookie, "content-type": "application/json" },
     body: JSON.stringify({ name: "New Display Name" }),
   });
   assert.equal(renamed.status, 200);
@@ -182,7 +262,7 @@ test("guest can change their display name and invalid names are rejected", async
 
   const invalid = await fetch(`${baseUrl}/api/me`, {
     method: "PATCH",
-    headers: { ...guest, "content-type": "application/json" },
+    headers: { cookie, "content-type": "application/json" },
     body: JSON.stringify({ name: " " }),
   });
   assert.equal(invalid.status, 400);
@@ -268,46 +348,44 @@ test("accounts register, log in, and keep their identity in an http-only session
   assert.equal(logout.status, 200);
   assert.match(logout.headers.get("set-cookie"), /Max-Age=0/);
   const afterLogout = await fetch(`${baseUrl}/api/me`, { headers: { cookie: loginCookie } });
-  assert.equal((await afterLogout.json()).authenticated, false);
+  assert.equal(afterLogout.status, 401);
 });
 
-test("guest social activity persists across server restarts without signing in", async () => {
-  const guest = { "x-visitor-id": "persistence-tester-0001", "x-visitor-name": "Persistence Tester" };
-  const otherGuest = { "x-visitor-id": "other-guest-person-0002", "x-visitor-name": "Other Guest" };
-  const otherVisitor = await fetch(`${baseUrl}/api/me`, { headers: otherGuest });
-  assert.equal(otherVisitor.status, 200);
-  const { user: otherUser } = await otherVisitor.json();
+test("signed-in social activity persists across server restarts", async () => {
+  const { cookie } = await registerAccount("persist_owner");
+  const { user: otherUser } = await registerAccount("persist_other");
+  const accountHeaders = { cookie };
 
   const created = await fetch(`${baseUrl}/api/posts`, {
     method: "POST",
-    headers: { ...guest, "content-type": "application/json" },
-    body: JSON.stringify({ text: "This guest post should survive a restart." }),
+    headers: { ...accountHeaders, "content-type": "application/json" },
+    body: JSON.stringify({ text: "This account post should survive a restart." }),
   });
   assert.equal(created.status, 201);
   const { post } = await created.json();
 
-  const liked = await fetch(`${baseUrl}/api/posts/${post.id}/like`, { method: "POST", headers: guest });
+  const liked = await fetch(`${baseUrl}/api/posts/${post.id}/like`, { method: "POST", headers: accountHeaders });
   assert.deepEqual(await liked.json(), { liked: true, likeCount: 1 });
   const commented = await fetch(`${baseUrl}/api/posts/${post.id}/comments`, {
     method: "POST",
-    headers: { ...guest, "content-type": "application/json" },
+    headers: { ...accountHeaders, "content-type": "application/json" },
     body: JSON.stringify({ text: "Still here after restart." }),
   });
   assert.equal(commented.status, 201);
-  const followed = await fetch(`${baseUrl}/api/people/${otherUser.id}/follow`, { method: "POST", headers: guest });
+  const followed = await fetch(`${baseUrl}/api/people/${otherUser.id}/follow`, { method: "POST", headers: accountHeaders });
   assert.deepEqual(await followed.json(), { following: true });
 
   await stopServer();
   await startServer();
 
-  const feedResponse = await fetch(`${baseUrl}/api/feed`, { headers: guest });
+  const feedResponse = await fetch(`${baseUrl}/api/feed`, { headers: accountHeaders });
   const { posts } = await feedResponse.json();
   const persistedPost = posts.find((item) => item.id === post.id);
   assert.ok(persistedPost);
   assert.equal(persistedPost.liked, true);
   assert.equal(persistedPost.comments[0].text, "Still here after restart.");
 
-  const peopleResponse = await fetch(`${baseUrl}/api/people`, { headers: guest });
+  const peopleResponse = await fetch(`${baseUrl}/api/people`, { headers: accountHeaders });
   const { people } = await peopleResponse.json();
   assert.equal(people.find((person) => person.id === otherUser.id).following, true);
 });

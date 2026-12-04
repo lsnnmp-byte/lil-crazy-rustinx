@@ -1,7 +1,4 @@
-const storedVisitorId = localStorage.getItem("gather-visitor-id");
 const state = {
-  visitorId: storedVisitorId || crypto.randomUUID(),
-  visitorName: localStorage.getItem("gather-visitor-name") || `Guest ${Math.floor(100 + Math.random() * 900)}`,
   user: null,
   authenticated: false,
   authMode: "login",
@@ -14,8 +11,8 @@ const state = {
   feedSort: "newest",
   activeProject: null,
 };
-localStorage.setItem("gather-visitor-id", state.visitorId);
-localStorage.setItem("gather-visitor-name", state.visitorName);
+localStorage.removeItem("gather-visitor-id");
+localStorage.removeItem("gather-visitor-name");
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -48,30 +45,32 @@ function toast(message) {
 }
 
 async function api(url, options = {}) {
-  const headers = {
-    "content-type": "application/json",
-    "x-visitor-id": state.visitorId,
-    "x-visitor-name": encodeURIComponent(state.visitorName),
-    ...(options.headers || {}),
-  };
+  const headers = { "content-type": "application/json", ...(options.headers || {}) };
   const response = await fetch(url, { ...options, headers });
   const body = await response.json();
-  if (!response.ok) throw new Error(body.error || "Something went wrong. Please try again.");
+  if (!response.ok) {
+    const error = new Error(body.error || "Something went wrong. Please try again.");
+    error.status = response.status;
+    throw error;
+  }
   return body;
 }
 
 function updateProfile() {
-  const name = state.user?.name || state.visitorName;
+  const name = state.user?.name || "Sign in";
   $("#nav-name").textContent = name;
   $("#nav-avatar").textContent = initials(name);
   $("#composer-avatar").textContent = initials(name);
-  $("#post-input").placeholder = `What’s on your mind, ${name.split(" ")[0]}?`;
+  $("#post-input").placeholder = state.authenticated
+    ? `What’s on your mind, ${name.split(" ")[0]}?`
+    : "Log in to share a post";
+  $("#post-input").readOnly = !state.authenticated;
 }
 
 function updateAccountControls() {
   $("#account-status").textContent = state.authenticated
     ? `Signed in as @${state.user.username}.`
-    : "Browsing as a guest.";
+    : "Log in or create an account to post, follow, or upload.";
   $("#auth-open").classList.toggle("hidden", state.authenticated);
   $("#logout-button").classList.toggle("hidden", !state.authenticated);
 }
@@ -146,7 +145,9 @@ function setView(view) {
   $$(".nav-link[data-view]").forEach((button) => button.classList.toggle("active", button.dataset.view === view));
   $$(".view-panel").forEach((panel) => panel.classList.toggle("hidden", panel.id !== `${view}-view`));
   const titles = {
-    home: ["YOUR LITTLE CORNER", `Good morning, ${state.user?.name.split(" ")[0] || "friend"} ☀`],
+    home: state.user
+      ? ["YOUR LITTLE CORNER", `Good morning, ${state.user.name.split(" ")[0]} ☀`]
+      : ["SCRATCH COMMUNITY", "Scratch community"],
     explore: ["A WORLD OF LITTLE THINGS", "A little inspiration"],
     people: ["GOOD COMPANY", "Your kind of people"],
     projects: ["THE SCRATCH STUDIO", "Play, peek, remix."],
@@ -176,14 +177,15 @@ function openProject(project) {
 }
 
 function updateDisplayName() {
-  $("#profile-name").value = state.user?.name || state.visitorName;
+  if (!state.authenticated) return openAuthDialog();
+  $("#profile-name").value = state.user.name;
   $("#profile-error").textContent = "";
   $("#profile-dialog").showModal();
   $("#profile-name").focus();
 }
 
 function openAuthDialog() {
-  $("#profile-dialog").close();
+  if ($("#profile-dialog").open) $("#profile-dialog").close();
   $("#auth-error").textContent = "";
   $("#auth-form").reset();
   setAuthMode("login");
@@ -194,17 +196,14 @@ function openAuthDialog() {
 async function logout() {
   try {
     await api("/api/auth/logout", { method: "POST" });
-    const response = await api("/api/me");
-    state.user = response.user;
+    state.user = null;
     state.authenticated = false;
-    state.visitorName = response.user.name;
-    localStorage.setItem("gather-visitor-name", state.visitorName);
     updateProfile();
     updateAccountControls();
     setView(state.view);
     await refresh();
     $("#profile-dialog").close();
-    toast("Signed out. You’re browsing as a guest.");
+    toast("You’re signed out.");
   } catch (error) {
     toast(error.message);
   }
@@ -213,7 +212,9 @@ async function logout() {
 document.addEventListener("click", async (event) => {
   const nav = event.target.closest("[data-view]");
   if (nav) { setView(nav.dataset.view); return; }
-  if (event.target.closest("#profile-nav, #mobile-profile")) return updateDisplayName();
+  if (event.target.closest("#profile-nav, #mobile-profile")) {
+    return state.authenticated ? updateDisplayName() : openAuthDialog();
+  }
   if (event.target.closest("#auth-open")) return openAuthDialog();
   if (event.target.closest("#auth-mode-toggle")) {
     $("#auth-error").textContent = "";
@@ -225,6 +226,7 @@ document.addEventListener("click", async (event) => {
 
   const follow = event.target.closest("[data-follow]");
   if (follow) {
+    if (!state.authenticated) return openAuthDialog();
     try { await api(`/api/people/${follow.dataset.follow}/follow`, { method: "POST" }); await refresh(); }
     catch (error) { toast(error.message); }
     return;
@@ -245,6 +247,7 @@ document.addEventListener("click", async (event) => {
 
   const action = event.target.closest("[data-action]");
   if (!action) return;
+  if (!state.authenticated && ["like", "comment"].includes(action.dataset.action)) return openAuthDialog();
   const card = action.closest("[data-post-id]");
   if (action.dataset.action === "like") {
     try { await api(`/api/posts/${card.dataset.postId}/like`, { method: "POST" }); await refresh(); }
@@ -276,8 +279,6 @@ document.addEventListener("submit", async (event) => {
       });
       state.user = result.user;
       state.authenticated = true;
-      state.visitorName = result.user.name;
-      localStorage.setItem("gather-visitor-name", state.visitorName);
       updateProfile();
       updateAccountControls();
       setView(state.view);
@@ -304,8 +305,6 @@ document.addEventListener("submit", async (event) => {
     try {
       const result = await api("/api/me", { method: "PATCH", body: JSON.stringify({ name }) });
       state.user = result.user;
-      state.visitorName = result.user.name;
-      localStorage.setItem("gather-visitor-name", state.visitorName);
       updateProfile();
       await refresh();
       $("#profile-dialog").close();
@@ -321,6 +320,7 @@ document.addEventListener("submit", async (event) => {
 
   if (event.target.matches(".comment-form")) {
     event.preventDefault();
+    if (!state.authenticated) return openAuthDialog();
     const card = event.target.closest("[data-post-id]");
     const input = event.target.elements.text;
     try {
@@ -351,8 +351,6 @@ document.addEventListener("submit", async (event) => {
         method: "POST",
         headers: {
           "content-type": "application/x.scratch.sb3",
-          "x-visitor-id": state.visitorId,
-          "x-visitor-name": encodeURIComponent(state.visitorName),
           "x-project-title": encodeURIComponent($("#project-title-input").value.trim()),
           "x-project-description": encodeURIComponent($("#project-description-input").value.trim()),
         },
@@ -376,6 +374,7 @@ document.addEventListener("submit", async (event) => {
 });
 
 $("#post-button").addEventListener("click", async () => {
+  if (!state.authenticated) return openAuthDialog();
   try {
     await api("/api/posts", { method: "POST", body: JSON.stringify({ text: $("#post-input").value }) });
     $("#post-input").value = "";
@@ -403,6 +402,7 @@ $("#project-file").addEventListener("change", (event) => {
   if (file && !$("#project-title-input").value) $("#project-title-input").value = file.name.replace(/\.sb3$/i, "").slice(0, 80);
 });
 $("#upload-open").addEventListener("click", () => {
+  if (!state.authenticated) return openAuthDialog();
   $("#upload-error").textContent = "";
   $("#upload-dialog").showModal();
 });
@@ -425,12 +425,17 @@ $("#date-stamp").textContent = new Date().toLocaleDateString(undefined, { weekda
 
 async function start() {
   try {
-    const response = await api("/api/me");
-    state.user = response.user;
-    state.authenticated = Boolean(response.authenticated);
-    state.visitorName = state.user.name;
-    localStorage.setItem("gather-visitor-name", state.visitorName);
+    try {
+      const response = await api("/api/me");
+      state.user = response.user;
+      state.authenticated = true;
+    } catch (error) {
+      if (error.status !== 401) throw error;
+      state.user = null;
+      state.authenticated = false;
+    }
     updateProfile();
+    updateAccountControls();
     updateAccountControls();
     setView("home");
     await refresh();

@@ -1,8 +1,8 @@
 # Gather + Scratch Studio
 
-A social app and public Scratch 3 project library. Visitors can post, follow people, and upload valid `.sb3` files as guests or by creating an account. Guest identities are specific to a browser and are not verified accounts.
+A social app and public Scratch 3 project library. Anyone can browse public posts and Scratch projects. An account is required to post, follow, comment, or upload a project.
 
-Accounts use a unique username (3–16 letters, numbers, or underscores) and password (8–128 characters). Passwords are stored as scrypt hashes, and sign-ins use an HTTP-only session cookie. Guests can still use the app without an account.
+Accounts use a unique username (3–16 letters, numbers, or underscores) and password (8–128 characters). Passwords are stored as scrypt hashes, and sign-ins use an HTTP-only session cookie. Existing guest accounts and their posts are removed during the one-time database migration.
 
 The database is **LibSQL**, an open-source SQLite-compatible database. Local development uses a SQLite file. Vercel deployments should use a hosted LibSQL/Turso database. Scratch project files are stored in a public Vercel Blob store so they remain available after the Codespace closes.
 
@@ -13,7 +13,7 @@ npm install
 npm run dev
 ```
 
-Open the forwarded port **4173**. The app creates `data/gather.db` and stores local uploads in `data/projects/`. Existing `social-data.json` content is copied into SQLite on first database initialization; the JSON file is left untouched.
+Open the forwarded port **4173**. The app creates `data/gather.db` and stores local uploads in `data/projects/`.
 
 The local `.env` file is loaded by `npm run dev` and `npm start`. Leave its Turso values blank to use local SQLite, or fill them with fresh hosted database credentials.
 
