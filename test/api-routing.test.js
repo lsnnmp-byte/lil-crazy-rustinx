@@ -1,6 +1,14 @@
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
 const { test } = require("node:test");
 const { resolveApiPath } = require("../api/index");
+
+test("Vercel rewrite forwards API paths with a named catch-all parameter", () => {
+  const config = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "vercel.json"), "utf8"));
+  assert.ok(config.rewrites.some(({ source, destination }) =>
+    source === "/api/:path*" && destination === "/api/index?path=:path*"));
+});
 
 test("resolves direct and Vercel-rewritten API paths consistently", () => {
   assert.equal(resolveApiPath(new URL("https://example.test/api/projects")), "/api/projects");
