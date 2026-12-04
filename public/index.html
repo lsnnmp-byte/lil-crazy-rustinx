@@ -4,7 +4,9 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#4d97ff">
-    <title>Scratch — make, play, share</title>
+    <meta name="description" content="A bright, friendly place to share Scratch creations, play projects, and meet other makers.">
+    <title>Scratch Community — make, play, share</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="stylesheet" href="/styles.css">
     <link rel="stylesheet" href="/theme.css">
     <script src="/app.js" defer></script>
@@ -12,12 +14,12 @@
   <body>
     <div class="app-shell">
       <aside class="sidebar">
-        <a class="brand" href="/" aria-label="Scratch community home"><span class="brand-mark">S</span><span>scratch</span></a>
+        <a class="brand" href="/" aria-label="Scratch community home"><span class="brand-mark">S</span><span class="brand-copy"><strong>scratch</strong><small>community</small></span></a>
         <nav class="main-nav" aria-label="Main navigation">
           <button class="nav-link active" data-view="home"><span class="nav-icon">⌂</span>Home</button>
           <button class="nav-link" data-view="explore"><span class="nav-icon">⌕</span>Explore</button>
           <button class="nav-link" data-view="people"><span class="nav-icon">♧</span>People</button>
-          <button class="nav-link" data-view="projects"><span class="nav-icon">▣</span>Studio</button>
+          <button class="nav-link" data-view="projects"><span class="nav-icon">▣</span>Browse Projects</button>
         </nav>
         <div class="sidebar-note">
           <span class="note-spark">✳</span>
@@ -26,18 +28,18 @@
         </div>
         <div class="sidebar-bottom">
           <button class="nav-link profile-nav" id="profile-nav"><span class="avatar avatar-small" id="nav-avatar">S</span><span id="nav-name">Sign in</span><span class="nav-more">···</span></button>
-          <div class="sidebar-footer">A softer corner of the internet <span>© 2025 Gather</span></div>
+          <div class="sidebar-footer">A brighter corner of the internet <span>Scratch Community</span></div>
         </div>
       </aside>
 
       <main class="main-column">
         <header class="topbar">
-          <div class="mobile-brand"><span class="brand-mark">S</span> scratch</div>
+          <div class="mobile-brand"><span class="brand-mark">S</span><span class="brand-copy"><strong>scratch</strong><small>community</small></span></div>
           <div class="topbar-title"><span class="eyebrow" id="eyebrow">SCRATCH COMMUNITY</span><h1 id="page-title">Scratch community</h1></div>
           <button class="icon-button mobile-profile" id="mobile-profile" aria-label="Account">☺</button>
           <label class="search-box"><span>⌕</span><input id="search-input" type="search" placeholder="Find your people" aria-label="Search posts and people"></label>
           <nav class="mobile-nav" aria-label="Mobile navigation">
-            <button class="nav-link active" data-view="home">Home</button><button class="nav-link" data-view="explore">Explore</button><button class="nav-link" data-view="people">People</button><button class="nav-link" data-view="projects">Studio</button>
+            <button class="nav-link active" data-view="home">Home</button><button class="nav-link" data-view="explore">Explore</button><button class="nav-link" data-view="people">People</button><button class="nav-link" data-view="projects">Browse Projects</button>
           </nav>
         </header>
 
@@ -80,7 +82,7 @@
       <aside class="right-rail">
         <section class="rail-card today-card"><div class="rail-card-heading"><span class="eyebrow">A SMALL PAUSE</span><span class="spark">✳</span></div><div class="date-stamp" id="date-stamp"></div><p class="daily-thought">“Almost everything will work again if you unplug it for a few minutes, including you.”</p><p class="thought-credit">— Anne Lamott</p><div class="thought-footer"><span>Take what you need</span><span>♡</span></div></section>
         <section class="rail-card people-card"><div class="rail-card-heading"><div><span class="eyebrow">YOU MIGHT CLICK</span><h3>People to know</h3></div><span class="people-spark">✺</span></div><div id="suggested-people"></div><button class="rail-link" data-view="people">Meet everyone <span>↗</span></button></section>
-        <section class="rail-card little-note"><span class="note-icon">✿</span><p>Less scrolling.<br><em>More feeling.</em></p><span class="note-bottom">A note from Gather</span></section>
+        <section class="rail-card little-note"><span class="note-icon">✿</span><p>Less scrolling.<br><em>More making.</em></p><span class="note-bottom">A note from Scratch Community</span></section>
         <div class="right-footer"><a href="#about">A calmer kind of social</a><span>Made for being human.</span></div>
       </aside>
     </div>
@@ -119,6 +121,18 @@
         <input id="profile-name" name="name" maxlength="48" minlength="2" required>
         <button class="primary-button upload-submit-button" id="profile-save" type="submit">Save name</button>
       </form>
+      <form id="avatar-form" class="avatar-form">
+        <div class="avatar-edit-row">
+          <span class="avatar profile-avatar-preview" id="profile-avatar-preview">S</span>
+          <div class="avatar-picker">
+            <label for="profile-avatar-file">Profile picture</label>
+            <input id="profile-avatar-file" type="file" accept="image/png,image/jpeg,image/webp" required>
+            <p>PNG, JPEG, or WebP. Maximum 2 MB.</p>
+          </div>
+        </div>
+        <button class="primary-button upload-submit-button" id="avatar-save" type="submit">Save picture</button>
+        <p class="form-error" id="avatar-error" role="alert"></p>
+      </form>
       <div class="account-controls">
         <p id="account-status">Log in or create an account to post, follow, or upload.</p>
         <button class="secondary-button" id="auth-open" type="button">Log in or sign up</button>
@@ -131,11 +145,15 @@
       <button class="dialog-close" data-close-dialog="auth-dialog" aria-label="Close dialog">×</button>
       <span class="eyebrow">YOUR ACCOUNT</span><h2 id="auth-heading">Log in.</h2>
       <p id="auth-description">Sign in with your username and password.</p>
-      <form id="auth-form">
+      <form id="auth-form" autocomplete="on">
         <label for="auth-username">Username</label>
         <input id="auth-username" name="username" minlength="3" maxlength="16" pattern="[A-Za-z0-9_]{3,16}" autocomplete="username" required>
         <label for="auth-password">Password</label>
         <input id="auth-password" name="password" type="password" minlength="8" maxlength="128" autocomplete="current-password" required>
+        <label class="remember-option" id="auth-remember-row" for="auth-remember">
+          <input id="auth-remember" name="remember" type="checkbox" checked>
+          <span>Keep me signed in</span>
+        </label>
         <button class="primary-button upload-submit-button" id="auth-submit" type="submit">Log in</button>
       </form>
       <p class="form-error" id="auth-error" role="alert"></p>

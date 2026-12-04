@@ -40,12 +40,32 @@ body {
   letter-spacing: -0.5px;
 }
 
+.brand-copy {
+  display: grid;
+  gap: 3px;
+  line-height: 1;
+}
+
+.brand-copy strong {
+  font-size: 19px;
+  font-weight: 800;
+}
+
+.brand-copy small {
+  color: #2874d0;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 1.15px;
+  text-transform: uppercase;
+}
+
 .brand-mark,
 .mobile-brand .brand-mark {
   border-radius: 8px;
-  background: #ffab19;
-  color: #252b35;
+  background: linear-gradient(135deg, #4d97ff 0 58%, #ffab19 58%);
+  color: #fff;
   font: 800 17px/1 ui-sans-serif, system-ui, sans-serif;
+  box-shadow: 0 3px 9px rgb(77 151 255 / 24%);
 }
 
 .main-nav {
@@ -127,6 +147,22 @@ body {
 
 .avatar {
   border-radius: 8px;
+  position: relative;
+  overflow: hidden;
+}
+
+.avatar-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
+
+.mobile-profile {
+  position: relative;
+  overflow: hidden;
 }
 
 .avatar-small,
@@ -209,6 +245,21 @@ body {
   font-size: 9px;
   font-weight: 700;
   cursor: pointer;
+}
+
+.delete-project-button {
+  border: 0;
+  background: transparent;
+  color: #b34842;
+  padding: 7px 2px;
+  font-size: 9px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.delete-project-button:disabled {
+  opacity: .6;
+  cursor: wait;
 }
 
 .post-project-card {
@@ -296,6 +347,44 @@ body {
   padding: 12px;
 }
 
+.avatar-form {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.avatar-edit-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.profile-avatar-preview {
+  width: 52px;
+  height: 52px;
+  font-size: 17px;
+}
+
+.avatar-picker {
+  min-width: 0;
+  flex: 1;
+}
+
+.avatar-picker p {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.profile-dialog .avatar-form .upload-submit-button {
+  margin-top: 5px;
+}
+
+.avatar-form .form-error {
+  min-height: 0;
+  margin-top: 0;
+}
+
 .account-controls {
   display: grid;
   justify-items: start;
@@ -348,6 +437,14 @@ body {
 
   .mobile-brand .brand-mark {
     border-radius: 7px;
+  }
+
+  .mobile-brand .brand-copy strong {
+    font-size: 14px;
+  }
+
+  .mobile-brand .brand-copy small {
+    font-size: 6px;
   }
 
   .mobile-nav .nav-link {

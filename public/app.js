@@ -21,10 +21,31 @@ const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({ "&"
 const initials = (name) => String(name || "?").trim().split(/\s+/).slice(0, 2).map((part) => part[0] || "").join("").toUpperCase();
 const avatarColors = ["#ead8ce|#774c42", "#dce6d8|#4e6953", "#e7dfc9|#776643", "#d8e3e7|#4e6770", "#e6ddeb|#725a79"];
 
-function avatar(name, className = "") {
-  const hash = [...name].reduce((sum, char) => sum + char.charCodeAt(0), 0);
+function avatar(name, className = "", avatarUrl = null) {
+  const hash = [...String(name || "")].reduce((sum, char) => sum + char.charCodeAt(0), 0);
   const [background, color] = avatarColors[hash % avatarColors.length].split("|");
-  return `<span class="avatar ${className}" style="background:${background};color:${color}">${escapeHtml(initials(name))}</span>`;
+  return `<span class="avatar ${className}" style="background:${background};color:${color}"><span class="avatar-initials">${escapeHtml(initials(name))}</span>${avatarUrl ? `<img class="avatar-image" src="${escapeHtml(avatarUrl)}" alt="" aria-hidden="true">` : ""}</span>`;
+}
+
+function setAvatarContent(element, name, avatarUrl) {
+  const hash = [...String(name || "")].reduce((sum, char) => sum + char.charCodeAt(0), 0);
+  const [background, color] = avatarColors[hash % avatarColors.length].split("|");
+  element.style.background = background;
+  element.style.color = color;
+  element.replaceChildren();
+  const fallback = document.createElement("span");
+  fallback.className = "avatar-initials";
+  fallback.textContent = initials(name);
+  element.append(fallback);
+  if (avatarUrl) {
+    const image = document.createElement("img");
+    image.className = "avatar-image";
+    image.src = avatarUrl;
+    image.alt = "";
+    image.setAttribute("aria-hidden", "true");
+    image.addEventListener("error", () => image.remove(), { once: true });
+    element.append(image);
+  }
 }
 
 function timeAgo(value) {
@@ -60,8 +81,9 @@ async function api(url, options = {}) {
 function updateProfile() {
   const name = state.user?.name || "Sign in";
   $("#nav-name").textContent = name;
-  $("#nav-avatar").textContent = initials(name);
-  $("#composer-avatar").textContent = initials(name);
+  setAvatarContent($("#nav-avatar"), name, state.user?.avatarUrl);
+  setAvatarContent($("#composer-avatar"), name, state.user?.avatarUrl);
+  setAvatarContent($("#mobile-profile"), name, state.user?.avatarUrl);
   $("#post-input").placeholder = state.authenticated
     ? `What’s on your mind, ${name.split(" ")[0]}?`
     : "Log in to share a post";
@@ -85,6 +107,7 @@ function setAuthMode(mode) {
     : "Sign in with your username and password.";
   $("#auth-submit").textContent = registering ? "Create account" : "Log in";
   $("#auth-password").autocomplete = registering ? "new-password" : "current-password";
+  $("#auth-remember-row").classList.toggle("hidden", registering);
   $("#auth-switch-copy").textContent = registering ? "Already have an account?" : "New here?";
   $("#auth-mode-toggle").textContent = registering ? "Log in instead" : "Create an account";
 }
@@ -92,7 +115,7 @@ function setAuthMode(mode) {
 function postCard(post) {
   const comments = post.comments.map((comment) => `<div class="comment"><strong>${escapeHtml(comment.author.name)}</strong> ${escapeHtml(comment.text)}</div>`).join("");
   return `<article class="post-card card" data-post-id="${escapeHtml(post.id)}">
-    <div class="post-head">${avatar(post.author.name, "post-avatar")}<div class="post-byline"><div class="post-name">${escapeHtml(post.author.name)}</div><div class="post-username">@${escapeHtml(post.author.username)}</div></div><span class="post-time">${escapeHtml(timeAgo(post.createdAt))}</span></div>
+    <div class="post-head">${avatar(post.author.name, "post-avatar", post.author.avatarUrl)}<div class="post-byline"><div class="post-name">${escapeHtml(post.author.name)}</div><div class="post-username">@${escapeHtml(post.author.username)}</div></div><span class="post-time">${escapeHtml(timeAgo(post.createdAt))}</span></div>
     <p class="post-copy">${escapeHtml(post.text)}</p>
     ${post.project ? `<div class="post-project-card"><span class="eyebrow">SCRATCH PROJECT</span><strong>${escapeHtml(post.project.title)}</strong><p>${escapeHtml(post.project.description || "A little creation, ready to play.")}</p><button class="primary-button" data-project-preview="${escapeHtml(post.project.id)}">Play &amp; see code <span>↗</span></button></div>` : ""}
     <div class="post-actions"><button class="action-button like-button ${post.liked ? "liked" : ""}" data-action="like"><span>${post.liked ? "♥" : "♡"}</span><span class="like-count">${post.likeCount}</span></button><button class="action-button comment-toggle" data-action="comment"><span>▢</span><span>${post.comments.length} ${post.comments.length === 1 ? "reply" : "replies"}</span></button><button class="action-button" data-action="cheer"><span>✳</span><span>Send a little love</span></button></div>
@@ -114,8 +137,8 @@ function followButton(person, following) {
 
 function renderPeople() {
   const suggestions = state.people.slice(0, 3);
-  $("#suggested-people").innerHTML = suggestions.map((person) => `<div class="suggestion">${avatar(person.name)}<div class="suggestion-info"><div class="suggestion-name">${escapeHtml(person.name)}</div><div class="suggestion-handle">@${escapeHtml(person.username)}</div></div>${followButton(person, person.following)}</div>`).join("");
-  $("#people-list").innerHTML = state.people.length ? state.people.map((person) => `<article class="person-card">${avatar(person.name)}<h3>${escapeHtml(person.name)}</h3><div class="person-handle">@${escapeHtml(person.username)}</div><p>${escapeHtml(person.bio)}</p>${followButton(person, person.following)}</article>`).join("") : `<div class="empty-state">You’ve found everyone. The best kind of small town.</div>`;
+  $("#suggested-people").innerHTML = suggestions.map((person) => `<div class="suggestion">${avatar(person.name, "", person.avatarUrl)}<div class="suggestion-info"><div class="suggestion-name">${escapeHtml(person.name)}</div><div class="suggestion-handle">@${escapeHtml(person.username)}</div></div>${followButton(person, person.following)}</div>`).join("");
+  $("#people-list").innerHTML = state.people.length ? state.people.map((person) => `<article class="person-card">${avatar(person.name, "", person.avatarUrl)}<h3>${escapeHtml(person.name)}</h3><div class="person-handle">@${escapeHtml(person.username)}</div><p>${escapeHtml(person.bio)}</p>${followButton(person, person.following)}</article>`).join("") : `<div class="empty-state">You’ve found everyone. The best kind of small town.</div>`;
 }
 
 function renderProjects() {
@@ -138,8 +161,8 @@ function projectCard(project) {
   const canEdit = state.authenticated && project.author?.id === state.user.id;
   return `<article class="project-card">
     <button class="project-cover" data-project-preview="${escapeHtml(project.id)}" aria-label="Play ${escapeHtml(project.title)}"><span class="project-cover-mark">▣</span><span class="project-cover-label">SCRATCH 3 PROJECT</span><span class="project-cover-play">▶</span></button>
-    <div class="project-card-body"><div class="project-card-title-row"><div class="project-card-title">${escapeHtml(project.title)}</div>${project.featured ? `<span class="featured-badge">FEATURED</span>` : ""}</div><div class="project-author">by ${escapeHtml(project.author?.name || "A Gather creator")} · ${escapeHtml(timeAgo(project.createdAt))}</div><p>${escapeHtml(project.description || "A little creation, ready to play.")}</p>
-    <div class="project-card-actions"><button class="primary-button" data-project-preview="${escapeHtml(project.id)}">Play & see code <span>↗</span></button>${canEdit ? `<button class="project-edit-button" data-project-edit="${escapeHtml(project.id)}">Edit</button>` : ""}<a class="project-download-link" href="/api/projects/${encodeURIComponent(project.id)}/download">Download ↓</a></div></div>
+    <div class="project-card-body"><div class="project-card-title-row"><div class="project-card-title">${escapeHtml(project.title)}</div>${project.featured ? `<span class="featured-badge">FEATURED</span>` : ""}</div><div class="project-author">by ${escapeHtml(project.author?.name || "A Scratch maker")} · ${escapeHtml(timeAgo(project.createdAt))}</div><p>${escapeHtml(project.description || "A little creation, ready to play.")}</p>
+    <div class="project-card-actions"><button class="primary-button" data-project-preview="${escapeHtml(project.id)}">Play & see code <span>↗</span></button>${canEdit ? `<button class="project-edit-button" data-project-edit="${escapeHtml(project.id)}">Edit</button><button class="delete-project-button" data-project-delete="${escapeHtml(project.id)}">Delete</button>` : ""}<a class="project-download-link" href="/api/projects/${encodeURIComponent(project.id)}/download">Download ↓</a></div></div>
   </article>`;
 }
 
@@ -171,7 +194,7 @@ function setView(view) {
       : ["SCRATCH COMMUNITY", "Scratch community"],
     explore: ["A WORLD OF LITTLE THINGS", "A little inspiration"],
     people: ["GOOD COMPANY", "Your kind of people"],
-    projects: ["THE SCRATCH STUDIO", "Play, peek, remix."],
+    projects: ["COMMUNITY PROJECTS", "Browse Projects"],
   };
   $("#eyebrow").textContent = titles[view][0];
   $("#page-title").textContent = titles[view][1];
@@ -200,7 +223,9 @@ function openProject(project) {
 function updateDisplayName() {
   if (!state.authenticated) return openAuthDialog();
   $("#profile-name").value = state.user.name;
+  setAvatarContent($("#profile-avatar-preview"), state.user.name, state.user.avatarUrl);
   $("#profile-error").textContent = "";
+  $("#avatar-error").textContent = "";
   $("#profile-dialog").showModal();
   $("#profile-name").focus();
 }
@@ -210,6 +235,8 @@ function openAuthDialog() {
   $("#auth-error").textContent = "";
   $("#auth-form").reset();
   setAuthMode("login");
+  const savedUsername = localStorage.getItem("retroos_remembered_username");
+  if (savedUsername) $("#auth-username").value = savedUsername;
   $("#auth-dialog").showModal();
   $("#auth-username").focus();
 }
@@ -274,6 +301,24 @@ document.addEventListener("click", async (event) => {
     return;
   }
 
+  const projectDeleteButton = event.target.closest("[data-project-delete]");
+  if (projectDeleteButton) {
+    const project = state.projects.find((item) => item.id === projectDeleteButton.dataset.projectDelete);
+    if (!project || project.author?.id !== state.user?.id) return;
+    if (!window.confirm(`Delete “${project.title}”? This cannot be undone.`)) return;
+    projectDeleteButton.disabled = true;
+    try {
+      await api(`/api/projects/${encodeURIComponent(project.id)}`, { method: "DELETE" });
+      if (state.activeProject?.id === project.id) $("#project-dialog").close();
+      await refresh();
+      toast("Project deleted.");
+    } catch (error) {
+      toast(error.message);
+      projectDeleteButton.disabled = false;
+    }
+    return;
+  }
+
   const closeDialog = event.target.closest("[data-close-dialog]");
   if (closeDialog) {
     $(`#${closeDialog.dataset.closeDialog}`).close();
@@ -305,13 +350,26 @@ document.addEventListener("submit", async (event) => {
     submit.disabled = true;
     submit.textContent = mode === "register" ? "Creating account…" : "Logging in…";
     try {
+      const remember = mode === "login" && $("#auth-remember").checked;
       const result = await api(`/api/auth/${mode}`, {
         method: "POST",
         body: JSON.stringify({
           username: $("#auth-username").value,
           password: $("#auth-password").value,
+          remember,
         }),
       });
+      if (remember) {
+        localStorage.setItem("retroos_remembered_username", $("#auth-username").value);
+        if (window.PasswordCredential && navigator.credentials?.store) {
+          navigator.credentials.store(new PasswordCredential({
+            id: $("#auth-username").value,
+            password: $("#auth-password").value,
+          })).catch(() => {});
+        }
+      } else {
+        localStorage.removeItem("retroos_remembered_username");
+      }
       state.user = result.user;
       state.authenticated = true;
       updateProfile();
@@ -349,6 +407,35 @@ document.addEventListener("submit", async (event) => {
     } finally {
       submit.disabled = false;
       submit.textContent = "Save name";
+    }
+    return;
+  }
+
+  if (event.target.id === "avatar-form") {
+    event.preventDefault();
+    const file = $("#profile-avatar-file").files[0];
+    if (!file) return;
+    const submit = $("#avatar-save");
+    $("#avatar-error").textContent = "";
+    submit.disabled = true;
+    submit.textContent = "Uploading…";
+    try {
+      const result = await api("/api/me/avatar", {
+        method: "POST",
+        body: file,
+        headers: { "content-type": file.type || "application/octet-stream" },
+      });
+      state.user = result.user;
+      updateProfile();
+      setAvatarContent($("#profile-avatar-preview"), state.user.name, state.user.avatarUrl);
+      event.target.reset();
+      toast("Profile picture updated.");
+      refresh().catch((error) => toast(`Your picture was saved, but the page could not refresh: ${error.message}`));
+    } catch (error) {
+      $("#avatar-error").textContent = error.message;
+    } finally {
+      submit.disabled = false;
+      submit.textContent = "Save picture";
     }
     return;
   }

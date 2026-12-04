@@ -150,6 +150,13 @@ after(async () => {
   fs.rmSync(temporaryDirectory, { recursive: true, force: true });
 });
 
+test("Scratch Community favicon is served as SVG", async () => {
+  const response = await fetch(`${baseUrl}/favicon.svg`);
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get("content-type"), /image\/svg\+xml/);
+  assert.match(await response.text(), /<svg/);
+});
+
 test("legacy guest and placeholder data is removed without seeding replacement content", async () => {
   const [feedResponse, peopleResponse, projectResponse, meResponse] = await Promise.all([
     fetch(`${baseUrl}/api/feed`),
@@ -165,9 +172,13 @@ test("legacy guest and placeholder data is removed without seeding replacement c
   const database = createClient({ url: `file:${path.join(temporaryDirectory, "gather.db")}` });
   const projectColumns = await database.execute("PRAGMA table_info(projects)");
   const postColumns = await database.execute("PRAGMA table_info(posts)");
+  const userColumns = await database.execute("PRAGMA table_info(users)");
   assert.ok(projectColumns.rows.some((column) => column.name === "file_data"));
   assert.ok(projectColumns.rows.some((column) => column.name === "featured"));
   assert.ok(postColumns.rows.some((column) => column.name === "project_id"));
+  assert.ok(userColumns.rows.some((column) => column.name === "avatar_data"));
+  assert.ok(userColumns.rows.some((column) => column.name === "avatar_type"));
+  assert.ok(userColumns.rows.some((column) => column.name === "avatar_updated_at"));
   await database.close();
 });
 
@@ -252,6 +263,11 @@ test("valid Scratch project uploads are public, listed, and downloadable", async
     body: JSON.stringify({ title: "Not yours", description: "", featured: false }),
   });
   assert.equal(unauthorizedEdit.status, 404);
+  const unauthorizedDelete = await fetch(`${baseUrl}/api/projects/${project.id}`, {
+    method: "DELETE",
+    headers: { cookie: otherAccount.cookie },
+  });
+  assert.equal(unauthorizedDelete.status, 404);
 
   const unauthorizedShare = await fetch(`${baseUrl}/api/posts`, {
     method: "POST",
@@ -285,6 +301,19 @@ test("valid Scratch project uploads are public, listed, and downloadable", async
   await startServer();
   const persistedFileResponse = await fetch(`${baseUrl}${project.fileUrl}`);
   assert.deepEqual(Buffer.from(await persistedFileResponse.arrayBuffer()), archive);
+
+  const deleteResponse = await fetch(`${baseUrl}/api/projects/${project.id}`, {
+    method: "DELETE",
+    headers: accountHeaders,
+  });
+  assert.equal(deleteResponse.status, 200);
+  assert.deepEqual(await deleteResponse.json(), { deleted: true });
+  const deletedProject = await fetch(`${baseUrl}/api/projects/${project.id}`);
+  assert.equal(deletedProject.status, 404);
+  const feedAfterDelete = await fetch(`${baseUrl}/api/feed`);
+  const retainedPost = (await feedAfterDelete.json()).posts.find((post) => post.text === "Try my new project!");
+  assert.ok(retainedPost);
+  assert.equal(retainedPost.project, null);
 });
 
 test("rejects archives without a Scratch project.json and stage", async () => {
@@ -327,6 +356,70 @@ test("signed-in users can change their display name and invalid names are reject
     body: JSON.stringify({ name: " " }),
   });
   assert.equal(invalid.status, 400);
+});
+
+test("profile pictures are authenticated on upload and publicly served with profile data", async () => {
+  const { user, cookie } = await registerAccount("avatar_creator");
+  const image = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), Buffer.from("image-data")]);
+
+  const unauthorizedUpload = await fetch(`${baseUrl}/api/me/avatar`, {
+    method: "POST",
+    headers: { "content-type": "image/png" },
+    body: image,
+  });
+  assert.equal(unauthorizedUpload.status, 401);
+
+  const invalidUpload = await fetch(`${baseUrl}/api/me/avatar`, {
+    method: "POST",
+    headers: { cookie, "content-type": "image/svg+xml" },
+    body: Buffer.from("<svg></svg>"),
+  });
+  assert.equal(invalidUpload.status, 400);
+
+  const oversizedUpload = await fetch(`${baseUrl}/api/me/avatar`, {
+    method: "POST",
+    headers: { cookie, "content-type": "image/png" },
+    body: Buffer.alloc(2 * 1024 * 1024 + 1),
+  });
+  assert.equal(oversizedUpload.status, 413);
+
+  const upload = await fetch(`${baseUrl}/api/me/avatar`, {
+    method: "POST",
+    headers: { cookie, "content-type": "image/png" },
+    body: image,
+  });
+  assert.equal(upload.status, 200);
+  const updatedUser = (await upload.json()).user;
+  assert.ok(updatedUser.avatarUrl.startsWith(`/api/users/${user.id}/avatar?v=`));
+
+  const avatarResponse = await fetch(`${baseUrl}${updatedUser.avatarUrl}`);
+  assert.equal(avatarResponse.status, 200);
+  assert.equal(avatarResponse.headers.get("content-type"), "image/png");
+  assert.equal(avatarResponse.headers.get("x-content-type-options"), "nosniff");
+  assert.deepEqual(Buffer.from(await avatarResponse.arrayBuffer()), image);
+
+  const createdPost = await fetch(`${baseUrl}/api/posts`, {
+    method: "POST",
+    headers: { cookie, "content-type": "application/json" },
+    body: JSON.stringify({ text: "Check out my new picture." }),
+  });
+  assert.equal(createdPost.status, 201);
+  const feed = await (await fetch(`${baseUrl}/api/feed`)).json();
+  assert.equal(feed.posts.find((post) => post.author.id === user.id).author.avatarUrl, updatedUser.avatarUrl);
+  const people = await (await fetch(`${baseUrl}/api/people`)).json();
+  assert.equal(people.people.find((person) => person.id === user.id).avatarUrl, updatedUser.avatarUrl);
+
+  const login = await fetch(`${baseUrl}/api/auth/login`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ username: "avatar_creator", password: "correct horse battery staple" }),
+  });
+  assert.equal((await login.json()).user.avatarUrl, updatedUser.avatarUrl);
+
+  await stopServer();
+  await startServer();
+  const persistedAvatar = await fetch(`${baseUrl}${updatedUser.avatarUrl}`);
+  assert.deepEqual(Buffer.from(await persistedAvatar.arrayBuffer()), image);
 });
 
 test("accounts register, log in, and keep their identity in an http-only session", async () => {
@@ -394,6 +487,15 @@ test("accounts register, log in, and keep their identity in an http-only session
   assert.equal(login.status, 200);
   assert.equal((await login.json()).user.id, account.user.id);
   const loginCookie = login.headers.get("set-cookie").split(";", 1)[0];
+  assert.match(login.headers.get("set-cookie"), /Max-Age=2592000/);
+
+  const browserSessionLogin = await fetch(`${baseUrl}/api/auth/login`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ username: "STUDIO_USER", password: credentials.password, remember: false }),
+  });
+  assert.equal(browserSessionLogin.status, 200);
+  assert.doesNotMatch(browserSessionLogin.headers.get("set-cookie"), /Max-Age=/);
 
   const wrongPassword = await fetch(`${baseUrl}/api/auth/login`, {
     method: "POST",

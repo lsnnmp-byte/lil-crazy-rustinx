@@ -5,10 +5,12 @@ const crypto = require("node:crypto");
 const community = require("./lib/community");
 const { handleAuthRequest } = require("./lib/auth-routes");
 const { isScratchProject } = require("./lib/sb3");
+const { detectAvatarType } = require("./lib/avatar-image");
 
 const PORT = Number(process.env.PORT || 4173);
 const HOST = process.env.HOST || "127.0.0.1";
 const MAX_PROJECT_SIZE = 4 * 1024 * 1024;
+const MAX_AVATAR_SIZE = 2 * 1024 * 1024;
 
 function log(event, fields = {}) {
   console.log(JSON.stringify({ timestamp: new Date().toISOString(), event, ...fields }));
@@ -37,7 +39,14 @@ function readBody(req, limit) {
       if (!tooLarge) chunks.push(chunk);
     });
     req.on("end", () => {
-      if (tooLarge) return reject(fail(limit === MAX_PROJECT_SIZE ? "Project files must be 4 MB or smaller." : "Request body is too large.", 413));
+      if (tooLarge) {
+        const message = limit === MAX_PROJECT_SIZE
+          ? "Project files must be 4 MB or smaller."
+          : limit === MAX_AVATAR_SIZE
+            ? "Profile pictures must be 2 MB or smaller."
+            : "Request body is too large.";
+        return reject(fail(message, 413));
+      }
       resolve(Buffer.concat(chunks));
     });
     req.on("error", reject);
@@ -100,6 +109,27 @@ async function route(req, res) {
     if (!updatedUser) throw fail("Account not found.", 404);
     return sendJson(res, 200, { user: updatedUser });
   }
+  if (req.method === "POST" && pathname === "/api/me/avatar") {
+    if (!user) throw fail("Log in or create an account to continue.", 401);
+    const image = await readBody(req, MAX_AVATAR_SIZE);
+    const type = detectAvatarType(image);
+    if (!type) throw fail("Choose a PNG, JPEG, or WebP image.");
+    const updatedUser = await community.updateUserAvatar(user.id, image, type);
+    if (!updatedUser) throw fail("Account not found.", 404);
+    return sendJson(res, 200, { user: updatedUser });
+  }
+  const avatarMatch = pathname.match(/^\/api\/users\/([0-9a-f-]{36})\/avatar$/i);
+  if (req.method === "GET" && avatarMatch) {
+    const image = await community.getUserAvatar(avatarMatch[1]);
+    if (!image) throw fail("Profile picture not found.", 404);
+    res.writeHead(200, {
+      "content-type": image.type,
+      "content-length": image.data.length,
+      "cache-control": "public, max-age=31536000, immutable",
+      "x-content-type-options": "nosniff",
+    });
+    return res.end(image.data);
+  }
   if (req.method === "GET" && pathname === "/api/feed") {
     return sendJson(res, 200, { posts: await community.getFeed(user?.id || "", url.searchParams.get("q") || "") });
   }
@@ -109,6 +139,11 @@ async function route(req, res) {
   const isProjectRead = req.method === "GET" && /^\/api\/projects\/[0-9a-f-]{36}(?:\/(?:file|download))?$/i.test(pathname);
   if (!user && !isProjectRead) throw fail("Log in or create an account to continue.", 401);
   const projectEdit = pathname.match(/^\/api\/projects\/([0-9a-f-]{36})$/i);
+  if (req.method === "DELETE" && projectEdit) {
+    const deleted = await community.deleteProject(projectEdit[1], user.id);
+    if (!deleted) throw fail("Project not found.", 404);
+    return sendJson(res, 200, { deleted: true });
+  }
   if (req.method === "PATCH" && projectEdit) {
     const body = await readJson(req);
     const title = typeof body.title === "string" ? body.title.trim() : "";

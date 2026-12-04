@@ -1,4 +1,4 @@
-# Gather + Scratch Studio
+# Scratch Community
 
 A social app and public Scratch 3 project library. Anyone can browse public posts and Scratch projects. An account is required to post, follow, comment, or upload a project.
 
@@ -28,3 +28,5 @@ Vercel deployment and the hosted database still require the appropriate provider
 The project player and block editor are provided by TurboWarp. The editor opens the original Scratch project so people can inspect its blocks.
 
 Creators can attach their own uploaded projects to posts, edit project names and descriptions, and feature projects on Home and Explore.
+
+Members can add a PNG, JPEG, or WebP profile picture up to 2 MB from the profile dialog. Profile pictures are stored in LibSQL alongside account data.
