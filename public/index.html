@@ -3,24 +3,25 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#f7f6f2">
-    <title>Gather — a little more together</title>
+    <meta name="theme-color" content="#4d97ff">
+    <title>Scratch — make, play, share</title>
     <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/theme.css">
     <script src="/app.js" defer></script>
   </head>
   <body>
     <div class="app-shell">
       <aside class="sidebar">
-        <a class="brand" href="/" aria-label="Gather home"><span class="brand-mark">g</span><span>gather</span></a>
+        <a class="brand" href="/" aria-label="Scratch community home"><span class="brand-mark">S</span><span>scratch</span></a>
         <nav class="main-nav" aria-label="Main navigation">
           <button class="nav-link active" data-view="home"><span class="nav-icon">⌂</span>Home</button>
           <button class="nav-link" data-view="explore"><span class="nav-icon">⌕</span>Explore</button>
           <button class="nav-link" data-view="people"><span class="nav-icon">♧</span>People</button>
-          <button class="nav-link" data-view="projects"><span class="nav-icon">▣</span>Scratch studio</button>
+          <button class="nav-link" data-view="projects"><span class="nav-icon">▣</span>Studio</button>
         </nav>
         <div class="sidebar-note">
           <span class="note-spark">✳</span>
-          <p>Good things grow<br>when we <em>gather.</em></p>
+          <p>Make it.<br><em>Share it.</em></p>
           <span class="note-flower">✿</span>
         </div>
         <div class="sidebar-bottom">
@@ -31,7 +32,7 @@
 
       <main class="main-column">
         <header class="topbar">
-          <div class="mobile-brand"><span class="brand-mark">g</span> gather</div>
+          <div class="mobile-brand"><span class="brand-mark">S</span> scratch</div>
           <div class="topbar-title"><span class="eyebrow" id="eyebrow">YOUR LITTLE CORNER</span><h1 id="page-title">Good morning, Maya <span>☀</span></h1></div>
           <button class="icon-button mobile-profile" id="mobile-profile" aria-label="Change your display name">☺</button>
           <label class="search-box"><span>⌕</span><input id="search-input" type="search" placeholder="Find your people" aria-label="Search posts and people"></label>
@@ -42,10 +43,10 @@
 
         <section class="view-panel" id="home-view">
           <div class="welcome-card">
-            <div class="welcome-copy"><span class="eyebrow">A THOUGHT FOR TODAY</span><h2>Make room for<br>the <em>unexpected.</em></h2><p>You never know what lovely thing is just around the corner.</p></div>
+            <div class="welcome-copy"><span class="eyebrow">SCRATCH COMMUNITY</span><h2>Create. Play.<br><em>Share.</em></h2><p>Show what you made and find something fun to play.</p></div>
             <div class="welcome-art" aria-hidden="true"><span class="sun">☼</span><span class="hill hill-back"></span><span class="hill hill-front"></span><span class="flower flower-one">✿</span><span class="flower flower-two">✿</span></div>
           </div>
-          <div class="section-heading"><div><span class="eyebrow">YOUR COMMUNITY</span><h2>The good stuff</h2></div><button class="text-button" data-view="explore">Explore all <span>↗</span></button></div>
+          <div class="section-heading"><div><span class="eyebrow">COMMUNITY</span><h2>What people made</h2></div><button class="text-button" data-view="explore">Explore all <span>↗</span></button></div>
           <section class="composer card">
             <div class="composer-top"><span class="avatar avatar-you" id="composer-avatar">M</span><textarea id="post-input" maxlength="500" rows="2" placeholder="What’s on your mind, Maya?"></textarea></div>
             <div class="composer-bottom"><span class="composer-prompt"><span>✦</span> Share a little something</span><div><span class="char-count" id="char-count">0 / 500</span><button class="primary-button" id="post-button">Share post <span>↗</span></button></div></div>
