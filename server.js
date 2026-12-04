@@ -239,7 +239,12 @@ const server = http.createServer((req, res) => {
     durationMs: Math.round((performance.now() - startedAt) * 100) / 100,
   }));
   route(req, res).catch((error) => {
-    if (!res.headersSent) sendJson(res, error.status || 500, { error: error.status ? error.message : "Something went wrong on the server." });
+    const missingBlobCredentials = /No (?:blob credentials|read-write token) found/i.test(error.message || "");
+    const status = error.status || (missingBlobCredentials ? 503 : 500);
+    const message = missingBlobCredentials
+      ? "Project storage is not configured. Connect a Vercel Blob store to this project, then redeploy."
+      : error.status ? error.message : "Something went wrong on the server.";
+    if (!res.headersSent) sendJson(res, status, { error: message });
     else res.destroy(error);
     if (!error.status) console.error(JSON.stringify({ timestamp: new Date().toISOString(), event: "request_error", requestId, method: req.method, path: pathname, error: error.message }));
   });

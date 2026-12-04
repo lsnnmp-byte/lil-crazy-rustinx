@@ -332,6 +332,10 @@ document.addEventListener("submit", async (event) => {
 
   if (event.target.id === "upload-project-form") {
     event.preventDefault();
+    if (!state.authenticated) {
+      $("#upload-dialog").close();
+      return openAuthDialog();
+    }
     const file = $("#project-file").files[0];
     const errorNode = $("#upload-error");
     const submit = $("#upload-submit");

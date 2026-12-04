@@ -228,9 +228,12 @@ module.exports = async function handler(req, res) {
   } catch (error) {
     if (!res.headersSent) {
       const missingDatabaseUrl = error.code === "MISSING_TURSO_DATABASE_URL";
-      const status = error.status || (missingDatabaseUrl ? 503 : 500);
+      const missingBlobCredentials = /No (?:blob credentials|read-write token) found/i.test(error.message || "");
+      const status = error.status || (missingDatabaseUrl || missingBlobCredentials ? 503 : 500);
       const message = missingDatabaseUrl
         ? "Vercel database is not configured. Add TURSO_DATABASE_URL and TURSO_AUTH_TOKEN in Project Settings > Environment Variables, then redeploy."
+        : missingBlobCredentials
+          ? "Project storage is not configured. Connect a Vercel Blob store to this project, then redeploy."
         : error.status ? error.message : "Something went wrong on the server.";
       sendJson(res, status, { error: message });
     }
