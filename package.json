@@ -1,0 +1,18 @@
+{
+  "name": "gather-scratch-studio",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "node --env-file-if-exists=.env server.js",
+    "start": "node --env-file-if-exists=.env server.js",
+    "build": "node --check server.js && node --check api/index.js && node --check lib/sb3.js && node --check public/app.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@libsql/client": "^0.18.0",
+    "@vercel/blob": "^2.9.0"
+  },
+  "overrides": {
+    "zod": "^4.6.7"
+  }
+}

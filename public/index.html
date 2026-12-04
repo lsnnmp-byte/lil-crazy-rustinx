@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f7f6f2">
+    <title>Gather — a little more together</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <a class="brand" href="/" aria-label="Gather home"><span class="brand-mark">g</span><span>gather</span></a>
+        <nav class="main-nav" aria-label="Main navigation">
+          <button class="nav-link active" data-view="home"><span class="nav-icon">⌂</span>Home</button>
+          <button class="nav-link" data-view="explore"><span class="nav-icon">⌕</span>Explore</button>
+          <button class="nav-link" data-view="people"><span class="nav-icon">♧</span>People</button>
+          <button class="nav-link" data-view="projects"><span class="nav-icon">▣</span>Scratch studio</button>
+        </nav>
+        <div class="sidebar-note">
+          <span class="note-spark">✳</span>
+          <p>Good things grow<br>when we <em>gather.</em></p>
+          <span class="note-flower">✿</span>
+        </div>
+        <div class="sidebar-bottom">
+          <button class="nav-link profile-nav" id="profile-nav"><span class="avatar avatar-small" id="nav-avatar">M</span><span id="nav-name">Maya Chen</span><span class="nav-more">···</span></button>
+          <div class="sidebar-footer">A softer corner of the internet <span>© 2025 Gather</span></div>
+        </div>
+      </aside>
+
+      <main class="main-column">
+        <header class="topbar">
+          <div class="mobile-brand"><span class="brand-mark">g</span> gather</div>
+          <div class="topbar-title"><span class="eyebrow" id="eyebrow">YOUR LITTLE CORNER</span><h1 id="page-title">Good morning, Maya <span>☀</span></h1></div>
+          <button class="icon-button mobile-profile" id="mobile-profile" aria-label="Change your display name">☺</button>
+          <label class="search-box"><span>⌕</span><input id="search-input" type="search" placeholder="Find your people" aria-label="Search posts and people"></label>
+          <nav class="mobile-nav" aria-label="Mobile navigation">
+            <button class="nav-link active" data-view="home">Home</button><button class="nav-link" data-view="explore">Explore</button><button class="nav-link" data-view="people">People</button><button class="nav-link" data-view="projects">Studio</button>
+          </nav>
+        </header>
+
+        <section class="view-panel" id="home-view">
+          <div class="welcome-card">
+            <div class="welcome-copy"><span class="eyebrow">A THOUGHT FOR TODAY</span><h2>Make room for<br>the <em>unexpected.</em></h2><p>You never know what lovely thing is just around the corner.</p></div>
+            <div class="welcome-art" aria-hidden="true"><span class="sun">☼</span><span class="hill hill-back"></span><span class="hill hill-front"></span><span class="flower flower-one">✿</span><span class="flower flower-two">✿</span></div>
+          </div>
+          <div class="section-heading"><div><span class="eyebrow">YOUR COMMUNITY</span><h2>The good stuff</h2></div><button class="text-button" data-view="explore">Explore all <span>↗</span></button></div>
+          <section class="composer card">
+            <div class="composer-top"><span class="avatar avatar-you" id="composer-avatar">M</span><textarea id="post-input" maxlength="500" rows="2" placeholder="What’s on your mind, Maya?"></textarea></div>
+            <div class="composer-bottom"><span class="composer-prompt"><span>✦</span> Share a little something</span><div><span class="char-count" id="char-count">0 / 500</span><button class="primary-button" id="post-button">Share post <span>↗</span></button></div></div>
+          </section>
+          <div class="feed-toolbar"><h3>From your people <span>✳</span></h3><button class="sort-button" id="feed-sort">For you <span>⌄</span></button></div>
+          <div id="feed-list" class="feed-list" aria-live="polite"></div>
+        </section>
+
+        <section class="view-panel hidden" id="explore-view">
+          <div class="page-intro"><span class="eyebrow">TAKE A LOOK AROUND</span><h2>Something <em>good</em> is out there.</h2><p>Fresh notes from people making their own little corners brighter.</p></div>
+          <div id="explore-list" class="feed-list"></div>
+        </section>
+
+        <section class="view-panel hidden" id="people-view">
+          <div class="page-intro"><span class="eyebrow">GOOD COMPANY</span><h2>Your kind of <em>people.</em></h2><p>Follow a few curious souls and make your feed feel more like you.</p></div>
+          <div id="people-list" class="people-grid"></div>
+        </section>
+
+        <section class="view-panel hidden" id="projects-view">
+          <div class="projects-heading"><div class="page-intro"><span class="eyebrow">MADE WITH SCRATCH</span><h2>Play, peek, <em>remix.</em></h2><p>Share an .sb3 project. Everyone can play it, download it, or open its block code.</p></div><button class="primary-button upload-open" id="upload-open">Upload an .sb3 <span>↑</span></button></div>
+          <div class="project-grid" id="project-list" aria-live="polite"></div>
+        </section>
+
+        <div class="toast" id="toast" role="status" aria-live="polite"></div>
+      </main>
+
+      <aside class="right-rail">
+        <section class="rail-card today-card"><div class="rail-card-heading"><span class="eyebrow">A SMALL PAUSE</span><span class="spark">✳</span></div><div class="date-stamp" id="date-stamp"></div><p class="daily-thought">“Almost everything will work again if you unplug it for a few minutes, including you.”</p><p class="thought-credit">— Anne Lamott</p><div class="thought-footer"><span>Take what you need</span><span>♡</span></div></section>
+        <section class="rail-card people-card"><div class="rail-card-heading"><div><span class="eyebrow">YOU MIGHT CLICK</span><h3>People to know</h3></div><span class="people-spark">✺</span></div><div id="suggested-people"></div><button class="rail-link" data-view="people">Meet everyone <span>↗</span></button></section>
+        <section class="rail-card little-note"><span class="note-icon">✿</span><p>Less scrolling.<br><em>More feeling.</em></p><span class="note-bottom">A note from Gather</span></section>
+        <div class="right-footer"><a href="#about">A calmer kind of social</a><span>Made for being human.</span></div>
+      </aside>
+    </div>
+
+    <dialog id="upload-dialog" class="app-dialog upload-dialog">
+      <button class="dialog-close" data-close-dialog="upload-dialog" aria-label="Close dialog">×</button>
+      <span class="eyebrow">SHARE A CREATION</span><h2>Your next <em>favorite.</em></h2>
+      <p>Choose a Scratch 3 project (.sb3). It will be available for anyone to play and download.</p>
+      <form id="upload-project-form">
+        <label for="project-file">Scratch project</label><input id="project-file" type="file" accept=".sb3,application/x.scratch.sb3" required>
+        <label for="project-title-input">Project name</label><input id="project-title-input" maxlength="80" placeholder="A tiny adventure" required>
+        <label for="project-description-input">A little about it</label><textarea id="project-description-input" maxlength="280" rows="3" placeholder="What should people know?"></textarea>
+        <button class="primary-button upload-submit-button" id="upload-submit" type="submit">Upload project <span>↑</span></button>
+      </form>
+      <p class="helper-note" id="upload-note">No account needed. Only upload projects you have permission to share. Maximum file size: 4 MB.</p>
+      <p class="form-error" id="upload-error" role="alert"></p>
+    </dialog>
+
+    <dialog id="project-dialog" class="project-dialog">
+      <div class="project-dialog-head"><div><span class="eyebrow">SCRATCH PROJECT</span><h2 id="project-dialog-title">Project preview</h2><p id="project-dialog-description"></p></div><button class="dialog-close" data-close-dialog="project-dialog" aria-label="Close preview">×</button></div>
+      <iframe id="project-player" title="Scratch project preview" allow="autoplay; fullscreen" allowfullscreen loading="lazy"></iframe>
+      <div class="project-dialog-actions"><a class="secondary-button" id="project-download" href="#" download>Download .sb3 <span>↓</span></a><a class="primary-button" id="project-editor" href="#" target="_blank" rel="noopener noreferrer">Open code editor <span>↗</span></a><button class="text-button" id="project-share">Copy share link</button></div>
+      <p class="viewer-credit">Player and block editor provided by TurboWarp.</p>
+    </dialog>
+  </body>
+</html>

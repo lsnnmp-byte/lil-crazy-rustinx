@@ -1,0 +1,201 @@
+const crypto = require("node:crypto");
+const { Readable } = require("node:stream");
+const { del, get, put } = require("@vercel/blob");
+const community = require("../lib/community");
+const { isScratchProject } = require("../lib/sb3");
+
+const MAX_PROJECT_SIZE = 4 * 1024 * 1024;
+const PROJECT_PREFIX = "gather/projects/";
+
+function log(event, fields = {}) {
+  console.log(JSON.stringify({ timestamp: new Date().toISOString(), event, ...fields }));
+}
+
+function sendJson(res, status, value) {
+  res.writeHead(status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
+  res.end(JSON.stringify(value));
+}
+
+function fail(message, status = 400) {
+  return Object.assign(new Error(message), { status });
+}
+
+function projectHeader(req, name, limit) {
+  try {
+    return decodeURIComponent(String(req.headers[name] || "")).trim().slice(0, limit);
+  } catch {
+    throw fail("Project details contain invalid characters.");
+  }
+}
+
+function readProject(req) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let size = 0;
+    let tooLarge = false;
+    req.on("data", (chunk) => {
+      size += chunk.length;
+      if (size > MAX_PROJECT_SIZE) {
+        tooLarge = true;
+        return;
+      }
+      if (!tooLarge) chunks.push(chunk);
+    });
+    req.on("end", () => {
+      if (tooLarge) return reject(fail("Project files must be 4 MB or smaller.", 413));
+      resolve(Buffer.concat(chunks));
+    });
+    req.on("error", reject);
+  });
+}
+
+async function uploadProject(req, res, visitor) {
+  const title = projectHeader(req, "x-project-title", 80);
+  const description = projectHeader(req, "x-project-description", 280);
+  if (!title) throw fail("Give your project a name before uploading.");
+  const file = await readProject(req);
+  if (!isScratchProject(file)) throw fail("Upload a valid Scratch 3 .sb3 project containing project.json and a stage.");
+  const id = crypto.randomUUID();
+  const blobPath = `${PROJECT_PREFIX}${id}.sb3`;
+  const blob = await put(blobPath, file, {
+    access: "public",
+    addRandomSuffix: false,
+    contentType: "application/x.scratch.sb3",
+  });
+  try {
+    const project = await community.createProject({
+      id,
+      title,
+      description,
+      userId: visitor.id,
+      createdAt: new Date().toISOString(),
+      size: file.length,
+      fileUrl: blob.url,
+      blobPath,
+    });
+    return sendJson(res, 201, { project });
+  } catch (error) {
+    await del(blob.url);
+    throw error;
+  }
+}
+
+async function downloadProject(res, project) {
+  const blob = await get(project.blobPath, { access: "public" });
+  if (!blob || blob.statusCode !== 200 || !blob.stream) throw fail("Project file not found.", 404);
+  const safeTitle = project.title.replace(/[^a-z0-9_-]/gi, "_");
+  const headers = {
+    "content-type": "application/x.scratch.sb3",
+    "content-disposition": `attachment; filename="${safeTitle}.sb3"`,
+    "x-content-type-options": "nosniff",
+  };
+  if (blob.blob.size !== null) headers["content-length"] = blob.blob.size;
+  res.writeHead(200, headers);
+  return Readable.fromWeb(blob.stream).pipe(res);
+}
+
+async function route(req, res, pathname, url) {
+  await community.initDatabase();
+  const visitor = await community.getOrCreateVisitor(req);
+
+  if (req.method === "GET" && pathname === "/api/me") return sendJson(res, 200, { user: visitor });
+  if (req.method === "GET" && pathname === "/api/feed") {
+    return sendJson(res, 200, { posts: await community.getFeed(visitor.id, url.searchParams.get("q") || "") });
+  }
+  if (req.method === "GET" && pathname === "/api/people") return sendJson(res, 200, { people: await community.getPeople(visitor.id) });
+  if (req.method === "GET" && pathname === "/api/projects") return sendJson(res, 200, { projects: await community.listProjects() });
+  if (req.method === "POST" && pathname === "/api/projects") return uploadProject(req, res, visitor);
+
+  const projectDownload = pathname.match(/^\/api\/projects\/([0-9a-f-]{36})\/download$/i);
+  if (req.method === "GET" && projectDownload) {
+    const project = await community.getProject(projectDownload[1]);
+    if (!project) throw fail("Project not found.", 404);
+    return downloadProject(res, project);
+  }
+  const projectFile = pathname.match(/^\/api\/projects\/([0-9a-f-]{36})\/file$/i);
+  if (req.method === "GET" && projectFile) {
+    const project = await community.getProject(projectFile[1]);
+    if (!project) throw fail("Project not found.", 404);
+    const blob = await get(project.blobPath, { access: "public" });
+    if (!blob || blob.statusCode !== 200 || !blob.stream) throw fail("Project file not found.", 404);
+    res.writeHead(200, {
+      "content-type": "application/x.scratch.sb3",
+      "content-length": blob.blob.size,
+      "access-control-allow-origin": "*",
+      "x-content-type-options": "nosniff",
+    });
+    return Readable.fromWeb(blob.stream).pipe(res);
+  }
+  const projectDetails = pathname.match(/^\/api\/projects\/([0-9a-f-]{36})$/i);
+  if (req.method === "GET" && projectDetails) {
+    const project = await community.getProject(projectDetails[1]);
+    if (!project) throw fail("Project not found.", 404);
+    return sendJson(res, 200, { project });
+  }
+
+  if (req.method === "POST" && pathname === "/api/posts") {
+    const body = await readJson(req);
+    const text = typeof body.text === "string" ? body.text.trim() : "";
+    if (!text || text.length > 500) throw fail("Posts must be between 1 and 500 characters.");
+    return sendJson(res, 201, { post: await community.createPost(visitor.id, text) });
+  }
+  const likeMatch = pathname.match(/^\/api\/posts\/([^/]+)\/like$/);
+  if (req.method === "POST" && likeMatch) {
+    const result = await community.toggleLike(likeMatch[1], visitor.id);
+    if (!result) throw fail("Post not found.", 404);
+    return sendJson(res, 200, result);
+  }
+  const commentMatch = pathname.match(/^\/api\/posts\/([^/]+)\/comments$/);
+  if (req.method === "POST" && commentMatch) {
+    const body = await readJson(req);
+    const text = typeof body.text === "string" ? body.text.trim() : "";
+    if (!text || text.length > 280) throw fail("Comments must be between 1 and 280 characters.");
+    const comment = await community.addComment(commentMatch[1], visitor.id, text);
+    if (!comment) throw fail("Post not found.", 404);
+    return sendJson(res, 201, { comment });
+  }
+  const followMatch = pathname.match(/^\/api\/people\/([^/]+)\/follow$/);
+  if (req.method === "POST" && followMatch) {
+    const following = await community.toggleFollow(visitor.id, followMatch[1]);
+    if (following === null) throw fail("Person not found.", 404);
+    return sendJson(res, 200, { following });
+  }
+  throw fail("Not found.", 404);
+}
+
+async function readJson(req) {
+  let body = "";
+  for await (const chunk of req) {
+    body += chunk;
+    if (body.length > 32_000) throw fail("Request body is too large.", 413);
+  }
+  try {
+    return JSON.parse(body || "{}");
+  } catch {
+    throw fail("Request body must be valid JSON.");
+  }
+}
+
+module.exports = async function handler(req, res) {
+  const requestId = crypto.randomUUID();
+  const startedAt = performance.now();
+  const url = new URL(req.url, "https://vercel.local");
+  const requestedPath = url.pathname === "/api/index" ? url.searchParams.get("path") || "" : url.pathname.replace(/^\/api\/?/, "");
+  const pathname = requestedPath.startsWith("/api/") ? requestedPath : `/api/${requestedPath}`.replace(/\/+$/, "") || "/api";
+  res.on("finish", () => log("request_complete", {
+    requestId,
+    method: req.method,
+    path: pathname,
+    status: res.statusCode,
+    durationMs: Math.round((performance.now() - startedAt) * 100) / 100,
+  }));
+  try {
+    await route(req, res, pathname, url);
+  } catch (error) {
+    if (!res.headersSent) sendJson(res, error.status || 500, { error: error.status ? error.message : "Something went wrong on the server." });
+    else res.destroy(error);
+    if (!error.status) console.error(JSON.stringify({ timestamp: new Date().toISOString(), event: "request_error", requestId, method: req.method, path: pathname, error: error.message }));
+  }
+};
+
+module.exports.config = { api: { bodyParser: false } };
