@@ -3,11 +3,11 @@
   "rewrites": [
     {
       "source": "/api",
-      "destination": "/api/index?path="
+      "destination": "/api/index?route="
     },
     {
-      "source": "/api/:path*",
-      "destination": "/api/index?path=:path*"
+      "source": "/api/:endpoint*",
+      "destination": "/api/index?route=:endpoint*"
     }
   ],
   "functions": {
