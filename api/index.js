@@ -176,12 +176,21 @@ async function readJson(req) {
   }
 }
 
+function resolveApiPath(url) {
+  const requestedPath = url.pathname === "/api/index"
+    ? url.searchParams.get("path") || ""
+    : url.pathname.replace(/^\/api\/?/, "");
+  const apiPath = requestedPath.startsWith("/api/")
+    ? requestedPath
+    : `/api/${requestedPath.replace(/^\/+/, "")}`;
+  return apiPath.replace(/\/+$/, "") || "/api";
+}
+
 module.exports = async function handler(req, res) {
   const requestId = crypto.randomUUID();
   const startedAt = performance.now();
   const url = new URL(req.url, "https://vercel.local");
-  const requestedPath = url.pathname === "/api/index" ? url.searchParams.get("path") || "" : url.pathname.replace(/^\/api\/?/, "");
-  const pathname = requestedPath.startsWith("/api/") ? requestedPath : `/api/${requestedPath}`.replace(/\/+$/, "") || "/api";
+  const pathname = resolveApiPath(url);
   res.on("finish", () => log("request_complete", {
     requestId,
     method: req.method,
@@ -199,3 +208,4 @@ module.exports = async function handler(req, res) {
 };
 
 module.exports.config = { api: { bodyParser: false } };
+module.exports.resolveApiPath = resolveApiPath;
