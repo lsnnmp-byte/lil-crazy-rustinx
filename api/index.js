@@ -1,12 +1,9 @@
 const crypto = require("node:crypto");
-const { Readable } = require("node:stream");
-const { del, get, put } = require("@vercel/blob");
 const community = require("../lib/community");
 const { handleAuthRequest } = require("../lib/auth-routes");
 const { isScratchProject } = require("../lib/sb3");
 
 const MAX_PROJECT_SIZE = 4 * 1024 * 1024;
-const PROJECT_PREFIX = "gather/projects/";
 
 function log(event, fields = {}) {
   console.log(JSON.stringify({ timestamp: new Date().toISOString(), event, ...fields }));
@@ -50,49 +47,39 @@ function readProject(req) {
   });
 }
 
-async function uploadProject(req, res, visitor) {
+async function uploadProject(req, res, user) {
   const title = projectHeader(req, "x-project-title", 80);
   const description = projectHeader(req, "x-project-description", 280);
   if (!title) throw fail("Give your project a name before uploading.");
   const file = await readProject(req);
   if (!isScratchProject(file)) throw fail("Upload a valid Scratch 3 .sb3 project containing project.json and a stage.");
   const id = crypto.randomUUID();
-  const blobPath = `${PROJECT_PREFIX}${id}.sb3`;
-  const blob = await put(blobPath, file, {
-    access: "public",
-    addRandomSuffix: false,
-    contentType: "application/x.scratch.sb3",
+  const project = await community.createProject({
+    id,
+    title,
+    description,
+    userId: user.id,
+    createdAt: new Date().toISOString(),
+    size: file.length,
+    fileUrl: `/api/projects/${id}/file`,
+    blobPath: "",
+    fileData: file,
   });
-  try {
-    const project = await community.createProject({
-      id,
-      title,
-      description,
-      userId: visitor.id,
-      createdAt: new Date().toISOString(),
-      size: file.length,
-      fileUrl: blob.url,
-      blobPath,
-    });
-    return sendJson(res, 201, { project });
-  } catch (error) {
-    await del(blob.url);
-    throw error;
-  }
+  return sendJson(res, 201, { project });
 }
 
 async function downloadProject(res, project) {
-  const blob = await get(project.blobPath, { access: "public" });
-  if (!blob || blob.statusCode !== 200 || !blob.stream) throw fail("Project file not found.", 404);
+  const file = await community.getProjectFile(project.id);
+  if (!file) throw fail("Project file not found.", 404);
   const safeTitle = project.title.replace(/[^a-z0-9_-]/gi, "_");
   const headers = {
     "content-type": "application/x.scratch.sb3",
     "content-disposition": `attachment; filename="${safeTitle}.sb3"`,
     "x-content-type-options": "nosniff",
+    "content-length": file.length,
   };
-  if (blob.blob.size !== null) headers["content-length"] = blob.blob.size;
   res.writeHead(200, headers);
-  return Readable.fromWeb(blob.stream).pipe(res);
+  return res.end(file);
 }
 
 async function route(req, res, pathname, url) {
@@ -129,15 +116,15 @@ async function route(req, res, pathname, url) {
   if (req.method === "GET" && projectFile) {
     const project = await community.getProject(projectFile[1]);
     if (!project) throw fail("Project not found.", 404);
-    const blob = await get(project.blobPath, { access: "public" });
-    if (!blob || blob.statusCode !== 200 || !blob.stream) throw fail("Project file not found.", 404);
+    const file = await community.getProjectFile(project.id);
+    if (!file) throw fail("Project file not found.", 404);
     res.writeHead(200, {
       "content-type": "application/x.scratch.sb3",
-      "content-length": blob.blob.size,
+      "content-length": file.length,
       "access-control-allow-origin": "*",
       "x-content-type-options": "nosniff",
     });
-    return Readable.fromWeb(blob.stream).pipe(res);
+    return res.end(file);
   }
   const projectDetails = pathname.match(/^\/api\/projects\/([0-9a-f-]{36})$/i);
   if (req.method === "GET" && projectDetails) {
@@ -228,12 +215,9 @@ module.exports = async function handler(req, res) {
   } catch (error) {
     if (!res.headersSent) {
       const missingDatabaseUrl = error.code === "MISSING_TURSO_DATABASE_URL";
-      const missingBlobCredentials = /No (?:blob credentials|read-write token) found/i.test(error.message || "");
-      const status = error.status || (missingDatabaseUrl || missingBlobCredentials ? 503 : 500);
+      const status = error.status || (missingDatabaseUrl ? 503 : 500);
       const message = missingDatabaseUrl
         ? "Vercel database is not configured. Add TURSO_DATABASE_URL and TURSO_AUTH_TOKEN in Project Settings > Environment Variables, then redeploy."
-        : missingBlobCredentials
-          ? "Project storage is not configured. Connect a Vercel Blob store to this project, then redeploy."
         : error.status ? error.message : "Something went wrong on the server.";
       sendJson(res, status, { error: message });
     }

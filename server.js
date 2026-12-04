@@ -2,16 +2,12 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
-const { Readable } = require("node:stream");
-const { del, get, put } = require("@vercel/blob");
 const community = require("./lib/community");
 const { handleAuthRequest } = require("./lib/auth-routes");
 const { isScratchProject } = require("./lib/sb3");
 
 const PORT = Number(process.env.PORT || 4173);
 const HOST = process.env.HOST || "127.0.0.1";
-const PROJECT_STORAGE_DIR = process.env.PROJECT_STORAGE_DIR || path.join(__dirname, "data", "projects");
-const USE_BLOB_STORAGE = Boolean(process.env.VERCEL || process.env.VERCEL_ENV) || __dirname === "/var/task";
 const MAX_PROJECT_SIZE = 4 * 1024 * 1024;
 
 function log(event, fields = {}) {
@@ -65,22 +61,11 @@ function projectHeader(req, name, limit) {
   }
 }
 
-async function streamBlobProject(res, project, download = false) {
-  const blob = await get(project.blobPath, { access: "public" });
-  if (!blob || blob.statusCode !== 200 || !blob.stream) throw fail("Project file not found.", 404);
-  const headers = {
-    "content-type": "application/x.scratch.sb3",
-    "x-content-type-options": "nosniff",
-  };
-  if (blob.blob.size !== null) headers["content-length"] = blob.blob.size;
-  if (download) {
-    const safeTitle = project.title.replace(/[^a-z0-9_-]/gi, "_");
-    headers["content-disposition"] = `attachment; filename="${safeTitle}.sb3"`;
-  } else {
-    headers["access-control-allow-origin"] = "*";
-  }
-  res.writeHead(200, headers);
-  return Readable.fromWeb(blob.stream).pipe(res);
+async function loadProjectFile(project) {
+  const file = await community.getProjectFile(project.id);
+  if (file) return file;
+  if (project.blobPath && fs.existsSync(project.blobPath)) return fs.readFileSync(project.blobPath);
+  return null;
 }
 
 async function route(req, res) {
@@ -161,60 +146,47 @@ async function route(req, res) {
     const file = await readBody(req, MAX_PROJECT_SIZE);
     if (!isScratchProject(file)) throw fail("Upload a valid Scratch 3 .sb3 project containing project.json and a stage.");
     const id = crypto.randomUUID();
-    const blobPath = USE_BLOB_STORAGE ? `gather/projects/${id}.sb3` : path.join(PROJECT_STORAGE_DIR, `${id}.sb3`);
-    const storedBlob = USE_BLOB_STORAGE ? await put(blobPath, file, {
-      access: "public",
-      addRandomSuffix: false,
-      contentType: "application/x.scratch.sb3",
-    }) : null;
-    if (!USE_BLOB_STORAGE) {
-      fs.mkdirSync(PROJECT_STORAGE_DIR, { recursive: true });
-      fs.writeFileSync(blobPath, file);
-    }
-    try {
-      const project = await community.createProject({
-        id,
-        title,
-        description,
-        userId: user.id,
-        createdAt: new Date().toISOString(),
-        size: file.length,
-        fileUrl: storedBlob?.url || `/api/projects/${id}/file`,
-        blobPath,
-      });
-      return sendJson(res, 201, { project });
-    } catch (error) {
-      if (storedBlob) await del(storedBlob.url);
-      else fs.unlinkSync(blobPath);
-      throw error;
-    }
+    const project = await community.createProject({
+      id,
+      title,
+      description,
+      userId: user.id,
+      createdAt: new Date().toISOString(),
+      size: file.length,
+      fileUrl: `/api/projects/${id}/file`,
+      blobPath: "",
+      fileData: file,
+    });
+    return sendJson(res, 201, { project });
   }
 
   const downloadMatch = pathname.match(/^\/api\/projects\/([0-9a-f-]{36})\/download$/i);
   if (req.method === "GET" && downloadMatch) {
     const project = await community.getProject(downloadMatch[1]);
-    if (project && USE_BLOB_STORAGE) return streamBlobProject(res, project, true);
-    if (!project || !fs.existsSync(project.blobPath)) throw fail("Project not found.", 404);
+    if (!project) throw fail("Project not found.", 404);
+    const file = await loadProjectFile(project);
+    if (!file) throw fail("Project file not found.", 404);
     const safeTitle = project.title.replace(/[^a-z0-9_-]/gi, "_");
     res.writeHead(200, {
       "content-type": "application/x.scratch.sb3",
-      "content-length": fs.statSync(project.blobPath).size,
+      "content-length": file.length,
       "content-disposition": `attachment; filename="${safeTitle}.sb3"`,
     });
-    return fs.createReadStream(project.blobPath).pipe(res);
+    return res.end(file);
   }
 
   const fileMatch = pathname.match(/^\/api\/projects\/([0-9a-f-]{36})\/file$/i);
   if (req.method === "GET" && fileMatch) {
     const project = await community.getProject(fileMatch[1]);
-    if (project && USE_BLOB_STORAGE) return streamBlobProject(res, project);
-    if (!project || !fs.existsSync(project.blobPath)) throw fail("Project not found.", 404);
+    if (!project) throw fail("Project not found.", 404);
+    const file = await loadProjectFile(project);
+    if (!file) throw fail("Project file not found.", 404);
     res.writeHead(200, {
       "content-type": "application/x.scratch.sb3",
-      "content-length": fs.statSync(project.blobPath).size,
+      "content-length": file.length,
       "access-control-allow-origin": "*",
     });
-    return fs.createReadStream(project.blobPath).pipe(res);
+    return res.end(file);
   }
 
   const projectMatch = pathname.match(/^\/api\/projects\/([0-9a-f-]{36})$/i);
@@ -239,12 +211,7 @@ const server = http.createServer((req, res) => {
     durationMs: Math.round((performance.now() - startedAt) * 100) / 100,
   }));
   route(req, res).catch((error) => {
-    const missingBlobCredentials = /No (?:blob credentials|read-write token) found/i.test(error.message || "");
-    const status = error.status || (missingBlobCredentials ? 503 : 500);
-    const message = missingBlobCredentials
-      ? "Project storage is not configured. Connect a Vercel Blob store to this project, then redeploy."
-      : error.status ? error.message : "Something went wrong on the server.";
-    if (!res.headersSent) sendJson(res, status, { error: message });
+    if (!res.headersSent) sendJson(res, error.status || 500, { error: error.status ? error.message : "Something went wrong on the server." });
     else res.destroy(error);
     if (!error.status) console.error(JSON.stringify({ timestamp: new Date().toISOString(), event: "request_error", requestId, method: req.method, path: pathname, error: error.message }));
   });
@@ -255,7 +222,7 @@ async function start() {
   server.listen(PORT, HOST, () => log("server_started", {
     host: HOST,
     port: PORT,
-    projectStorage: USE_BLOB_STORAGE ? "vercel_blob" : "filesystem",
+    projectStorage: "libsql",
   }));
 }
 

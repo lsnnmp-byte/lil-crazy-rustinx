@@ -118,6 +118,7 @@ before(async () => {
   await legacyDatabase.execute("CREATE TABLE comments (id TEXT PRIMARY KEY, post_id TEXT NOT NULL, user_id TEXT NOT NULL, text TEXT NOT NULL, created_at TEXT NOT NULL)");
   await legacyDatabase.execute("CREATE TABLE likes (post_id TEXT NOT NULL, user_id TEXT NOT NULL, PRIMARY KEY (post_id, user_id))");
   await legacyDatabase.execute("CREATE TABLE follows (follower_id TEXT NOT NULL, followed_id TEXT NOT NULL, PRIMARY KEY (follower_id, followed_id))");
+  await legacyDatabase.execute("CREATE TABLE projects (id TEXT PRIMARY KEY, title TEXT NOT NULL, description TEXT NOT NULL DEFAULT '', user_id TEXT NOT NULL, created_at TEXT NOT NULL, size INTEGER NOT NULL, file_url TEXT NOT NULL, blob_path TEXT NOT NULL)");
   await legacyDatabase.execute({
     sql: "INSERT INTO users (id, name, username) VALUES (?, ?, ?), (?, ?, ?)",
     args: ["u-maya", "Maya Chen", "mayacreates", "old-guest-0001", "Old Guest", "oldguest"],
@@ -160,6 +161,11 @@ test("legacy guest and placeholder data is removed without seeding replacement c
   assert.deepEqual((await peopleResponse.json()).people, []);
   assert.deepEqual((await projectResponse.json()).projects, []);
   assert.equal(meResponse.status, 401);
+
+  const database = createClient({ url: `file:${path.join(temporaryDirectory, "gather.db")}` });
+  const projectColumns = await database.execute("PRAGMA table_info(projects)");
+  assert.ok(projectColumns.rows.some((column) => column.name === "file_data"));
+  await database.close();
 });
 
 test("unauthenticated visitors cannot create accounts or content implicitly", async () => {
@@ -211,6 +217,15 @@ test("valid Scratch project uploads are public, listed, and downloadable", async
   const { project } = await uploadResponse.json();
   assert.equal(project.title, "A small café ✨");
   assert.match(project.fileUrl, /^\/api\/projects\/.+\/file$/);
+  assert.equal(fs.existsSync(path.join(temporaryDirectory, "projects")), false);
+
+  const database = createClient({ url: `file:${path.join(temporaryDirectory, "gather.db")}` });
+  const storedProject = await database.execute({
+    sql: "SELECT file_data FROM projects WHERE id = ?",
+    args: [project.id],
+  });
+  assert.deepEqual(Buffer.from(storedProject.rows[0].file_data), archive);
+  await database.close();
 
   const listResponse = await fetch(`${baseUrl}/api/projects`);
   const projects = await listResponse.json();
@@ -224,6 +239,11 @@ test("valid Scratch project uploads are public, listed, and downloadable", async
   const downloadResponse = await fetch(`${baseUrl}/api/projects/${project.id}/download`);
   assert.match(downloadResponse.headers.get("content-disposition"), /attachment; filename="A_small_caf___\.sb3"/);
   assert.deepEqual(Buffer.from(await downloadResponse.arrayBuffer()), archive);
+
+  await stopServer();
+  await startServer();
+  const persistedFileResponse = await fetch(`${baseUrl}${project.fileUrl}`);
+  assert.deepEqual(Buffer.from(await persistedFileResponse.arrayBuffer()), archive);
 });
 
 test("rejects archives without a Scratch project.json and stage", async () => {
