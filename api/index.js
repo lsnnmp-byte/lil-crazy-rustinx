@@ -207,9 +207,12 @@ module.exports = async function handler(req, res) {
     await route(req, res, pathname, url);
   } catch (error) {
     if (!res.headersSent) {
-      const body = { error: error.status ? error.message : "Something went wrong on the server." };
-      if (error.status === 404) body.route = pathname;
-      sendJson(res, error.status || 500, body);
+      const missingDatabaseUrl = error.code === "MISSING_TURSO_DATABASE_URL";
+      const status = error.status || (missingDatabaseUrl ? 503 : 500);
+      const message = missingDatabaseUrl
+        ? "Vercel database is not configured. Add TURSO_DATABASE_URL and TURSO_AUTH_TOKEN in Project Settings > Environment Variables, then redeploy."
+        : error.status ? error.message : "Something went wrong on the server.";
+      sendJson(res, status, { error: message });
     }
     else res.destroy(error);
     if (!error.status) console.error(JSON.stringify({ timestamp: new Date().toISOString(), event: "request_error", requestId, method: req.method, path: pathname, error: error.message }));
