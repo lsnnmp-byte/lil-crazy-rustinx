@@ -205,7 +205,11 @@ module.exports = async function handler(req, res) {
   try {
     await route(req, res, pathname, url);
   } catch (error) {
-    if (!res.headersSent) sendJson(res, error.status || 500, { error: error.status ? error.message : "Something went wrong on the server." });
+    if (!res.headersSent) {
+      const body = { error: error.status ? error.message : "Something went wrong on the server." };
+      if (error.status === 404) body.route = pathname;
+      sendJson(res, error.status || 500, body);
+    }
     else res.destroy(error);
     if (!error.status) console.error(JSON.stringify({ timestamp: new Date().toISOString(), event: "request_error", requestId, method: req.method, path: pathname, error: error.message }));
   }
