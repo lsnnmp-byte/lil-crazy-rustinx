@@ -1,0 +1,126 @@
+[workspace]
+resolver = "2"
+members = [
+    "retro-wm",      # Wayland compositor + GUI shell
+    "retro-pkg",     # Package manager
+    "retro-install", # ISO builder + installer
+]
+exclude = ["target", ".git"]
+
+[workspace.dependencies]
+# Core
+tokio = { version = "1.40", features = ["full", "tracing"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+anyhow = "1.0"
+thiserror = "1.0"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+toml = "0.8"
+clap = { version = "4.5", features = ["derive", "env"] }
+uuid = { version = "1.8", features = ["serde", "v4", "v7"] }
+
+# Graphics / Wayland
+smithay = { version = "0.47", features = [
+    "wayland_server", "backend_drm", "backend_session", "backend_input",
+    "backend_renderer_gles2", "backend_allocator_drm", "wayland_protocols",
+    "xwayland", "desktop", "compositor", "shell", "seat", "output",
+    "input_method", "text_input", "foreign_toplevel", "xdg_shell",
+    "layer_shell", "wlr_layer_shell", "wlr_foreign_toplevel",
+    "xdg_activation", "xdg_output", "presentation_time",
+    "relative_pointer", "pointer_constraints", "idle", "dpms"
+] }
+calloop = { version = "0.11", features = ["ping"] }
+drm = "0.2"
+gbm = "0.1"
+libinput = "0.1"
+wayland-server = "0.33"
+wayland-client = "0.33"
+wayland-protocols = "0.33"
+smithay-toolkit = { version = "0.2", features = ["smithay", "gtk4"] } # For widgets
+
+# System
+nix = "0.28"
+libc = "0.2"
+rustix = { version = "0.38", features = [
+    "fs", "process", "net", "term", "io", "mount", "user", "time"
+] }
+capsule = "0.4" # Capability-based sandboxing
+
+# Storage
+sled = "0.34"
+rocksdb = { version = "0.21", default-features = false }
+sqlite = { version = "0.34", features = ["bundled", "serde_json"] }
+
+# Crypto / Security
+ring = "0.17"
+ed25519-dalek = "2.0"
+x25519-dalek = "2.0"
+sha2 = "0.10"
+blake3 = "1.5"
+age = "0.11"
+sequoia-openpgp = "1.2"
+
+# Archive / Compression
+tar = "0.4"
+flate2 = "1.0"
+zstd = "0.13"
+xz2 = "0.1"
+
+# Boot / ISO
+bootloader = "0.11"
+uefi = "0.16"
+goblin = "0.7"
+object = "0.34"
+xmas-elf = "0.16"
+
+# Async utilities
+futures = "0.3"
+async-trait = "0.1"
+once_cell = "1.19"
+parking_lot = "0.12"
+crossbeam = "0.8"
+
+# GUI / Rendering (for start menu, widgets)
+cosmic-text = "0.10"
+smithay-clipboard = "0.11"
+image = { version = "0.25", features = ["png", "jpeg", "ico"] }
+tiny-skia = "0.7"
+tiny-skia-path = "0.7"
+
+# Config
+directories = "5.0"
+config = "0.14"
+
+# Wallpaper / System stats
+sysinfo = "0.30"
+image = { version = "0.25", features = ["png", "jpeg", "ico", "webp"] }
+fastrand = "2.0"
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = "symbols"
+opt-level = "z"
+# Additional size optimizations
+debug = false
+split-debuginfo = "unpacked"
+incremental = false
+
+[profile.dev]
+debug = true
+opt-level = 0
+
+[profile.minimal]
+inherits = "release"
+opt-level = "z"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = "symbols"
+debug = false
+
+[target.'cfg(target_os = "linux")'.dependencies]
+systemd = { version = "0.6", features = ["derive"] }
+dbus = { version = "0.10", features = ["tokio1", "blocking"] }

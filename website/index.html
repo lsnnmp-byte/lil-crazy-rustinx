@@ -1,0 +1,1850 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="RetroOS (rustinx) - The lightest and fastest Linux distribution built entirely in Rust. Download ISO/IMG images.">
+    <meta name="theme-color" content="#1e1e2e">
+    <title>RetroOS (rustinx) - Ultra-Lightweight Rust Linux Distribution</title>
+    
+    <!-- Open Graph -->
+    <meta property="og:title" content="RetroOS (rustinx)">
+    <meta property="og:description" content="The lightest and fastest Linux distribution built entirely in Rust">
+    <meta property="og:type" content="website">
+    <meta property="og:image" content="https://retro-os.org/og-image.png">
+    
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="RetroOS (rustinx)">
+    <meta name="twitter:description" content="Ultra-lightweight Linux distribution built in Rust">
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --base: #1e1e2e;
+            --mantle: #181825;
+            --crust: #11111b;
+            --surface0: #313244;
+            --surface1: #45475a;
+            --surface2: #585b70;
+            --text: #cdd6f4;
+            --subtext1: #bac2de;
+            --subtext0: #a6adc8;
+            --overlay2: #9399b2;
+            --overlay1: #7f849c;
+            --overlay0: #6c7086;
+            --blue: #89b4fa;
+            --lavender: #b4befe;
+            --sapphire: #74c7ec;
+            --sky: #89dceb;
+            --teal: #94e2d5;
+            --green: #a6e3a1;
+            --yellow: #f9e2af;
+            --peach: #fab387;
+            --maroon: #eba0ac;
+            --red: #f38ba8;
+            --mauve: #cba6f7;
+            --pink: #f5c2e7;
+            --flamingo: #f2cdcd;
+            --rosewater: #f5e0dc;
+            --accent: #4d94d6;
+            --accent-hover: #89b4fa;
+            --gradient-start: #1e1e2e;
+            --gradient-end: #313244;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg-primary: var(--base);
+                --bg-secondary: var(--mantle);
+                --bg-tertiary: var(--crust);
+                --border: var(--surface0);
+                --text-primary: var(--text);
+                --text-secondary: var(--subtext1);
+            }
+        }
+        
+        @media (prefers-color-scheme: light) {
+            :root {
+                --bg-primary: #eff1f5;
+                --bg-secondary: #e6e9ef;
+                --bg-tertiary: #dce0e8;
+                --border: #ccd0da;
+                --text-primary: #4c4f69;
+                --text-secondary: #5c5f77;
+            }
+        }
+        
+        html {
+            scroll-behavior: smooth;
+        }
+        
+        body {
+            font-family: 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        
+        /* Background pattern */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                radial-gradient(circle at 20% 80%, rgba(77, 148, 214, 0.08) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(166, 227, 161, 0.06) 0%, transparent 50%),
+                radial-gradient(circle at 50% 50%, rgba(249, 226, 175, 0.04) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: -1;
+        }
+        
+        /* Noise texture overlay */
+        body::after {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+            opacity: 0.03;
+            pointer-events: none;
+            z-index: -1;
+        }
+        
+        /* Typography */
+        h1, h2, h3, h4, h5, h6 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 700;
+            line-height: 1.2;
+        }
+        
+        .mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        
+        a {
+            color: var(--accent);
+            text-decoration: none;
+            transition: color 0.2s ease;
+        }
+        
+        a:hover {
+            color: var(--accent-hover);
+        }
+        
+        /* Layout */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 2rem;
+        }
+        
+        section {
+            padding: 6rem 0;
+        }
+        
+        /* Header */
+        header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+            background: rgba(var(--bg-primary), 0.9);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .header-content {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1rem 2rem;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-weight: 700;
+            font-size: 1.25rem;
+            color: var(--text-primary);
+        }
+        
+        .logo svg {
+            width: 32px;
+            height: 32px;
+        }
+        
+        .logo .accent {
+            color: var(--accent);
+        }
+        
+        nav ul {
+            display: flex;
+            gap: 2rem;
+            list-style: none;
+        }
+        
+        nav a {
+            color: var(--text-secondary);
+            font-weight: 500;
+            font-size: 0.9rem;
+            padding: 0.5rem 0;
+            position: relative;
+        }
+        
+        nav a::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: var(--accent);
+            transition: width 0.2s ease;
+        }
+        
+        nav a:hover::after {
+            width: 100%;
+        }
+        
+        /* Hero */
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            padding-top: 80px;
+        }
+        
+        .hero-content {
+            max-width: 800px;
+        }
+        
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: rgba(77, 148, 214, 0.15);
+            border: 1px solid rgba(77, 148, 214, 0.3);
+            padding: 0.5rem 1rem;
+            border-radius: 9999px;
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--accent);
+            margin-bottom: 2rem;
+        }
+        
+        .hero-badge::before {
+            content: '';
+            width: 8px;
+            height: 8px;
+            background: var(--green);
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        h1 {
+            font-size: clamp(2.5rem, 6vw, 4.5rem);
+            font-weight: 700;
+            line-height: 1.1;
+            margin-bottom: 1.5rem;
+            background: linear-gradient(135deg, var(--text) 0%, var(--accent) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .hero-subtitle {
+            font-size: clamp(1.125rem, 2.5vw, 1.5rem);
+            color: var(--text-secondary);
+            margin-bottom: 2.5rem;
+            max-width: 600px;
+        }
+        
+        .hero-stats {
+            display: flex;
+            gap: 3rem;
+            margin-bottom: 3rem;
+            flex-wrap: wrap;
+        }
+        
+        .stat {
+            text-align: left;
+        }
+        
+        .stat-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--accent);
+        }
+        
+        .stat-label {
+            font-size: 0.875rem;
+            color: var(--overlay1);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        
+        .hero-buttons {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+        
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 1rem 2rem;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: none;
+            text-decoration: none;
+        }
+        
+        .btn-primary {
+            background: var(--accent);
+            color: var(--base);
+        }
+        
+        .btn-primary:hover {
+            background: var(--accent-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(77, 148, 214, 0.3);
+        }
+        
+        .btn-secondary {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+        }
+        
+        .btn-secondary:hover {
+            background: var(--surface0);
+            border-color: var(--accent);
+        }
+        
+        .btn-ghost {
+            background: transparent;
+            color: var(--text-secondary);
+            border: 1px solid transparent;
+        }
+        
+        .btn-ghost:hover {
+            background: var(--surface0);
+            color: var(--text-primary);
+        }
+        
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        /* Download Section */
+        .download-section {
+            background: var(--bg-secondary);
+            border-top: 1px solid var(--border);
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .section-header {
+            text-align: center;
+            margin-bottom: 4rem;
+        }
+        
+        .section-label {
+            display: inline-block;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--accent);
+            margin-bottom: 1rem;
+        }
+        
+        .section-title {
+            font-size: clamp(2rem, 4vw, 3rem);
+            margin-bottom: 1rem;
+        }
+        
+        .section-description {
+            color: var(--text-secondary);
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        
+        .download-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 2rem;
+        }
+        
+        .download-card {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 2.5rem;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .download-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--accent), var(--green), var(--yellow));
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .download-card:hover::before {
+            opacity: 1;
+        }
+        
+        .download-card:hover {
+            transform: translateY(-4px);
+            border-color: var(--accent);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+        }
+        
+        .download-icon {
+            width: 64px;
+            height: 64px;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1.5rem;
+            font-size: 1.5rem;
+        }
+        
+        .download-icon.iso {
+            background: rgba(77, 148, 214, 0.2);
+            color: var(--accent);
+        }
+        
+        .download-icon.img {
+            background: rgba(166, 227, 161, 0.2);
+            color: var(--green);
+        }
+        
+        .download-title {
+            font-size: 1.25rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .download-desc {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .download-meta {
+            display: flex;
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid var(--border);
+        }
+        
+        .meta-item {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+        
+        .meta-label {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            color: var(--overlay0);
+        }
+        
+        .meta-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.875rem;
+            color: var(--text-primary);
+        }
+        
+        .download-btn {
+            width: 100%;
+            justify-content: center;
+        }
+        
+        .download-btn .spinner {
+            display: none;
+            width: 20px;
+            height: 20px;
+            border: 2px solid transparent;
+            border-top-color: currentColor;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        
+        .download-btn.loading .btn-text {
+            display: none;
+        }
+        
+        .download-btn.loading .spinner {
+            display: block;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        /* Features */
+        .features {
+            background: var(--bg-primary);
+        }
+        
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 2rem;
+        }
+        
+        .feature-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 2rem;
+            transition: all 0.3s ease;
+        }
+        
+        .feature-card:hover {
+            border-color: var(--accent);
+            transform: translateY(-2px);
+        }
+        
+        .feature-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            background: rgba(77, 148, 214, 0.15);
+            color: var(--accent);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1rem;
+            font-size: 1.25rem;
+        }
+        
+        .feature-title {
+            font-size: 1.125rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .feature-desc {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            line-height: 1.7;
+        }
+        
+        /* Screenshots */
+        .screenshots {
+            background: var(--bg-secondary);
+            border-top: 1px solid var(--border);
+        }
+        
+        .screenshots-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 2rem;
+        }
+        
+        .screenshot-card {
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+            background: var(--bg-tertiary);
+        }
+        
+        .screenshot-image {
+            width: 100%;
+            aspect-ratio: 16/10;
+            background: linear-gradient(135deg, var(--surface0), var(--surface1));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--overlay0);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.875rem;
+        }
+        
+        .screenshot-caption {
+            padding: 1.5rem;
+        }
+        
+        .screenshot-title {
+            font-size: 1rem;
+            margin-bottom: 0.25rem;
+        }
+        
+        .screenshot-desc {
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+        }
+        
+        /* Install Commands */
+        .install-section {
+            background: var(--bg-primary);
+        }
+        
+        .code-block {
+            background: var(--crust);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        .code-header {
+            background: var(--surface0);
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.875rem;
+            color: var(--subtext0);
+        }
+        
+        .code-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+        
+        .code-dot.red { background: #ff5f57; }
+        .code-dot.yellow { background: #ffbd2e; }
+        .code-dot.green { background: #28ca42; }
+        
+        .code-content {
+            padding: 1.5rem;
+            overflow-x: auto;
+        }
+        
+        .code-content pre {
+            margin: 0;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.875rem;
+            line-height: 1.7;
+            color: var(--text);
+        }
+        
+        .code-content .comment { color: var(--overlay0); }
+        .code-content .command { color: var(--green); }
+        .code-content .arg { color: var(--yellow); }
+        .code-content .path { color: var(--sky); }
+        
+        .copy-btn {
+            margin-left: auto;
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .copy-btn:hover {
+            background: var(--surface0);
+            color: var(--text-primary);
+            border-color: var(--accent);
+        }
+        
+        .copy-btn.copied {
+            background: var(--green);
+            color: var(--base);
+            border-color: var(--green);
+        }
+        
+        /* Verification */
+        .verification {
+            background: var(--bg-secondary);
+            border-top: 1px solid var(--border);
+        }
+        
+        .verify-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        .verify-card {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+        }
+        
+        .verify-title {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            color: var(--accent);
+            margin-bottom: 0.5rem;
+        }
+        
+        .verify-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+            color: var(--text-primary);
+            word-break: break-all;
+        }
+        
+        /* Footer */
+        footer {
+            background: var(--bg-tertiary);
+            border-top: 1px solid var(--border);
+            padding: 3rem 2rem;
+        }
+        
+        .footer-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 2fr repeat(3, 1fr);
+            gap: 3rem;
+        }
+        
+        .footer-brand .logo {
+            margin-bottom: 1rem;
+        }
+        
+        .footer-tagline {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            max-width: 300px;
+        }
+        
+        .footer-links h4 {
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--accent);
+            margin-bottom: 1rem;
+        }
+        
+        .footer-links ul {
+            list-style: none;
+        }
+        
+        .footer-links li {
+            margin-bottom: 0.75rem;
+        }
+        
+        .footer-links a {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+        
+        .footer-links a:hover {
+            color: var(--accent);
+        }
+        
+        .footer-bottom {
+            max-width: 1200px;
+            margin: 3rem auto 0;
+            padding-top: 2rem;
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        
+        .footer-copyright {
+            color: var(--overlay1);
+            font-size: 0.875rem;
+        }
+        
+        .footer-social {
+            display: flex;
+            gap: 1rem;
+        }
+        
+        .footer-social a {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            background: var(--surface0);
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+        
+        .footer-social a:hover {
+            background: var(--accent);
+            color: var(--base);
+        }
+        
+        /* Toast notifications */
+        .toast-container {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+        
+        .toast {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1rem 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            animation: slideIn 0.3s ease;
+            min-width: 300px;
+        }
+        
+        .toast.success {
+            border-left: 4px solid var(--green);
+        }
+        
+        .toast.error {
+            border-left: 4px solid var(--red);
+        }
+        
+        .toast.info {
+            border-left: 4px solid var(--accent);
+        }
+        
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(100%); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        
+        .toast-icon {
+            width: 24px;
+            height: 24px;
+            flex-shrink: 0;
+        }
+        
+        .toast-message {
+            flex: 1;
+            font-size: 0.9rem;
+        }
+        
+        .toast-close {
+            background: none;
+            border: none;
+            color: var(--overlay0);
+            cursor: pointer;
+            padding: 0.25rem;
+            display: flex;
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .header-content {
+                padding: 1rem;
+            }
+            
+            nav ul {
+                display: none;
+            }
+            
+            .hero-stats {
+                gap: 2rem;
+            }
+            
+            .stat-value {
+                font-size: 2rem;
+            }
+            
+            .footer-content {
+                grid-template-columns: 1fr 1fr;
+            }
+            
+            .footer-brand {
+                grid-column: span 2;
+            }
+            
+            .footer-bottom {
+                flex-direction: column;
+                text-align: center;
+            }
+            
+            section {
+                padding: 4rem 0;
+            }
+            
+            .download-card {
+                padding: 1.5rem;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .container {
+                padding: 0 1rem;
+            }
+            
+            .hero-buttons {
+                flex-direction: column;
+            }
+            
+            .btn {
+                width: 100%;
+                justify-content: center;
+            }
+            
+            .footer-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .footer-brand {
+                grid-column: span 1;
+            }
+        }
+        
+        /* Reduced motion */
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+    
+    <!-- Header -->
+    <header>
+        <div class="header-content container">
+            <a href="/" class="logo" aria-label="RetroOS Home">
+                <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <rect width="32" height="32" rx="8" fill="currentColor"/>
+                    <path d="M8 12h16M8 16h12M8 20h8" stroke="var(--base)" stroke-width="2.5" stroke-linecap="round"/>
+                </svg>
+                <span>Retro<span class="accent">OS</span></span>
+            </a>
+            <nav aria-label="Main navigation">
+                <ul>
+                    <li><a href="#features">Features</a></li>
+                    <li><a href="#screenshots">Screenshots</a></li>
+                    <li><a href="#download">Download</a></li>
+                    <li><a href="#install">Install</a></li>
+                    <li><a href="https://github.com/retro-os/retro_os" target="_blank" rel="noopener">GitHub</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+    
+    <!-- Hero -->
+    <main>
+        <section class="hero">
+            <div class="container">
+                <div class="hero-content">
+                    <div class="hero-badge">
+                        <span></span>
+                        v0.1.0-alpha released
+                    </div>
+                    <h1>Retro<span class="accent">OS</span> (rustinx)</h1>
+                    <p class="hero-subtitle">
+                        The world's lightest and fastest Linux distribution, built entirely in Rust. 
+                        Featuring a custom Wayland compositor, SAT-based package manager, and atomic installer.
+                    </p>
+                    
+                    <div class="hero-stats">
+                        <div class="stat">
+                            <div class="stat-value mono" id="statSize">~</div>
+                            <div class="stat-label">ISO Size</div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-value mono" id="statBoot">~</div>
+                            <div class="stat-label">Boot Time</div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-value mono" id="statRam">~</div>
+                            <div class="stat-label">Idle RAM</div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-value mono" id="statPkgs">~</div>
+                            <div class="stat-label">Packages</div>
+                        </div>
+                    </div>
+                    
+                    <div class="hero-buttons">
+                        <a href="#download" class="btn btn-primary">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                <polyline points="7 10 12 15 17 10"></polyline>
+                                <line x1="12" y1="15" x2="12" y2="3"></line>
+                            </svg>
+                            <span>Download ISO</span>
+                        </a>
+                        <a href="#install" class="btn btn-secondary">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="2" y="3" width="20" height="14" rx="2"></rect>
+                                <path d="M8 21h8"></path>
+                                <path d="M12 17v4"></path>
+                            </svg>
+                            <span>Install Guide</span>
+                        </a>
+                        <a href="https://github.com/retro-os/retro_os" target="_blank" rel="noopener" class="btn btn-ghost">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M12 0C5.374 0 0 5.373 0 12c0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.305-.536-1.524.117-3.176 0 0 1.008-.322 3.301 1.23A11.509 11.509 0 0112 5.803c1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576C20.566 21.797 24 17.3 24 12c0-6.627-5.373-12-12-12z"/>
+                            </svg>
+                            <span>GitHub</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <!-- Features -->
+        <section id="features" class="features">
+            <div class="container">
+                <div class="section-header">
+                    <span class="section-label">Features</span>
+                    <h2 class="section-title">Built for Performance</h2>
+                    <p class="section-description">Every component written from scratch in Rust for maximum speed and minimal overhead</p>
+                </div>
+                
+                <div class="features-grid">
+                    <article class="feature-card">
+                        <div class="feature-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>
+                        </div>
+                        <h3 class="feature-title">retro-wm Compositor</h3>
+                        <p class="feature-desc">Custom Wayland compositor with tiling/floating layouts, animations, XWayland support, and live system stats wallpaper</p>
+                    </article>
+                    
+                    <article class="feature-card">
+                        <div class="feature-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+                        </div>
+                        <h3 class="feature-title">retro-pkg Manager</h3>
+                        <p class="feature-desc">SAT-based dependency resolution, signed repositories, sandboxed builds, atomic transactions with rollback</p>
+                    </article>
+                    
+                    <article class="feature-card">
+                        <div class="feature-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+                        </div>
+                        <h3 class="feature-title">rustinx-install</h3>
+                        <p class="feature-desc">Graphical & CLI installer with auto-partitioning (btrfs/ext4/LUKS2), multiple bootloaders, secure boot support</p>
+                    </article>
+                    
+                    <article class="feature-card">
+                        <div class="feature-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="2.18"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="2" y1="7" x2="7" y2="7"/></svg>
+                        </div>
+                        <h3 class="feature-title">Live System Stats</h3>
+                        <p class="feature-desc">Wallpaper overlay showing real-time RAM, CPU, GPU, temperature, network, and uptime — zero overhead when hidden</p>
+                    </article>
+                    
+                    <article class="feature-card">
+                        <div class="feature-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                        </div>
+                        <h3 class="feature-title">Security First</h3>
+                        <p class="feature-desc">LUKS2 encryption, Secure Boot, TPM2 support, AppArmor/SELinux, kernel lockdown, signed packages</p>
+                    </article>
+                    
+                    <article class="feature-card">
+                        <div class="feature-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 14 10 20 16 8"/><line x1="18" y1="10" x2="18" y2="20"/></svg>
+                        </div>
+                        <h3 class="feature-title">Extreme Lightweight</h3>
+                        <p class="feature-desc">~300MB ISO, ~100MB RAM idle, <3s boot, LTO optimized, stripped binaries, minimal dependencies</p>
+                    </article>
+                </div>
+            </div>
+        </section>
+        
+        <!-- Screenshots -->
+        <section id="screenshots" class="screenshots">
+            <div class="container">
+                <div class="section-header">
+                    <span class="section-label">Preview</span>
+                    <h2 class="section-title">See It In Action</h2>
+                    <p class="section-description">Clean, modern interface with Catppuccin Mocha theme</p>
+                </div>
+                
+                <div class="screenshots-grid">
+                    <article class="screenshot-card">
+                        <div class="screenshot-image" data-placeholder="Desktop with taskbar, start menu open, system stats wallpaper">
+                            Desktop Environment
+                        </div>
+                        <div class="screenshot-caption">
+                            <h3 class="screenshot-title">Desktop Environment</h3>
+                            <p class="screenshot-desc">retro-wm with floating windows, taskbar, Super-key start menu, and live stats wallpaper</p>
+                        </div>
+                    </article>
+                    
+                    <article class="screenshot-card">
+                        <div class="screenshot-image" data-placeholder="Tiling window manager layout with multiple workspaces">
+                            Tiling Window Manager
+                        </div>
+                        <div class="screenshot-caption">
+                            <h3 class="screenshot-title">Tiling Window Manager</h3>
+                            <p class="screenshot-desc">Efficient keyboard-driven workflow with 10 workspaces, multiple layouts</p>
+                        </div>
+                    </article>
+                    
+                    <article class="screenshot-card">
+                        <div class="screenshot-image" data-placeholder="Installer GUI showing partitioning, user setup, network config">
+                            Graphical Installer
+                        </div>
+                        <div class="screenshot-caption">
+                            <h3 class="screenshot-title">rustinx-install GUI</h3>
+                            <p class="screenshot-desc">Full graphical installer with partitioning, encryption, users, network, locale</p>
+                        </div>
+                    </article>
+                    
+                    <article class="screenshot-card">
+                        <div class="screenshot-image" data-placeholder="Package manager terminal showing install, search, upgrade commands">
+                            Package Manager CLI
+                        </div>
+                        <div class="screenshot-caption">
+                            <h3 class="screenshot-title">retro-pkg Terminal</h3>
+                            <p class="feature-desc">Fast dependency resolution, parallel downloads, sandboxed builds</p>
+                        </div>
+                    </article>
+                </div>
+            </div>
+        </section>
+        
+        <!-- Download Section -->
+        <section id="download" class="download-section">
+            <div class="container">
+                <div class="section-header">
+                    <span class="section-label">Download</span>
+                    <h2 class="section-title">Get RetroOS</h2>
+                    <p class="section-description">Choose your installation media. All images are signed and verified.</p>
+                </div>
+                
+                <div class="download-grid">
+                    <!-- ISO Download -->
+                    <article class="download-card" data-type="iso">
+                        <div class="download-icon iso">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="4" y1="4" x2="7.35" y2="7.35"/></svg>
+                        </div>
+                        <h3 class="download-title">Bootable ISO Image</h3>
+                        <p class="download-desc">For USB drives, VMs, and optical media. Supports UEFI + BIOS boot.</p>
+                        
+                        <div class="download-meta">
+                            <div class="meta-item">
+                                <span class="meta-label">Architecture</span>
+                                <span class="meta-value mono">x86_64</span>
+                            </div>
+                            <div class="meta-item">
+                                <span class="meta-label">Size</span>
+                                <span class="meta-value mono" id="isoSize">~</span>
+                            </div>
+                            <div class="meta-item">
+                                <span class="meta-label">Version</span>
+                                <span class="meta-value mono" id="isoVersion">0.1.0</span>
+                            </div>
+                        </div>
+                        
+                        <button class="btn btn-primary download-btn" data-url="https://github.com/retro-os/retro_os/releases/download/v0.1.0/retro-os-0.1.0-x86_64.iso" data-filename="retro-os-0.1.0-x86_64.iso" data-type="iso">
+                            <span class="btn-text">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                                Download ISO
+                            </span>
+                            <span class="spinner"></span>
+                        </button>
+                    </article>
+                    
+                    <!-- IMG Download -->
+                    <article class="download-card" data-type="img">
+                        <div class="download-icon img">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>
+                        </div>
+                        <h3 class="download-title">Raw Disk Image (.img)</h3>
+                        <p class="download-desc">For direct disk writing (dd), Raspberry Pi, and embedded devices.</p>
+                        
+                        <div class="download-meta">
+                            <div class="meta-item">
+                                <span class="meta-label">Architecture</span>
+                                <span class="meta-value mono">x86_64 / aarch64</span>
+                            </div>
+                            <div class="meta-item">
+                                <span class="meta-label">Size</span>
+                                <span class="meta-value mono" id="imgSize">~</span>
+                            </div>
+                            <div class="meta-item">
+                                <span class="meta-label">Compression</span>
+                                <span class="meta-value mono">zstd</span>
+                            </div>
+                        </div>
+                        
+                        <button class="btn btn-primary download-btn" data-url="https://github.com/retro-os/retro_os/releases/download/v0.1.0/retro-os-0.1.0-x86_64.img.zst" data-filename="retro-os-0.1.0-x86_64.img.zst" data-type="img">
+                            <span class="btn-text">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                                Download IMG
+                            </span>
+                            <span class="spinner"></span>
+                        </button>
+                    </article>
+                    
+                    <!-- Netboot -->
+                    <article class="download-card" data-type="netboot">
+                        <div class="download-icon" style="background: rgba(249, 226, 175, 0.2); color: var(--yellow);">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                        </div>
+                        <h3 class="download-title">Netboot / PXE</h3>
+                        <p class="download-desc">Minimal kernel + initramfs for network installation. ~50MB download.</p>
+                        
+                        <div class="download-meta">
+                            <div class="meta-item">
+                                <span class="meta-label">Kernel</span>
+                                <span class="meta-value mono">vmlinuz-retro</span>
+                            </div>
+                            <div class="meta-item">
+                                <span class="meta-label">Initramfs</span>
+                                <span class="meta-value mono">initramfs-retro.img</span>
+                            </div>
+                            <div class="meta-item">
+                                <span class="meta-label">Size</span>
+                                <span class="meta-value mono" id="netSize">~50MB</span>
+                            </div>
+                        </div>
+                        
+                        <button class="btn btn-secondary download-btn" data-url="https://github.com/retro-os/retro_os/releases/download/v0.1.0/netboot.tar.gz" data-filename="netboot.tar.gz" data-type="netboot">
+                            <span class="btn-text">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                                Download Netboot
+                            </span>
+                            <span class="spinner"></span>
+                        </button>
+                    </article>
+                    
+                    <!-- Gaming ISO -->
+                    <article class="download-card" data-type="iso-gaming">
+                        <div class="download-icon" style="background: rgba(243, 139, 168, 0.2); color: var(--red);">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+                        </div>
+                        <h3 class="download-title">Gaming Edition ISO</h3>
+                        <p class="download-desc">Pre-installed Steam, Lutris, Wine/Proton, Heroic, RetroArch, emulators. ~2GB.</p>
+                        
+                        <div class="download-meta">
+                            <div class="meta-item">
+                                <span class="meta-label">Architecture</span>
+                                <span class="meta-value mono">x86_64</span>
+                            </div>
+                            <div class="meta-item">
+                                <span class="meta-label">Size</span>
+                                <span class="meta-value mono" id="gamingIsoSize">~</span>
+                            </div>
+                            <div class="meta-item">
+                                <span class="meta-label">Version</span>
+                                <span class="meta-value mono" id="gamingIsoVersion">0.1.0</span>
+                            </div>
+                        </div>
+                        
+                        <button class="btn btn-primary download-btn" data-url="https://github.com/retro-os/retro_os/releases/download/v0.1.0/retro-os-0.1.0-gaming-x86_64.iso" data-filename="retro-os-0.1.0-gaming-x86_64.iso" data-type="iso-gaming">
+                            <span class="btn-text">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                                Download Gaming ISO
+                            </span>
+                            <span class="spinner"></span>
+                        </button>
+                    </article>
+                    
+                    <!-- Gaming IMG -->
+                    <article class="download-card" data-type="img-gaming">
+                        <div class="download-icon" style="background: rgba(243, 139, 168, 0.2); color: var(--red);">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>
+                        </div>
+                        <h3 class="download-title">Gaming Disk Image (.img)</h3>
+                        <p class="download-desc">Raw disk image with gaming edition. For dd, embedded, Raspberry Pi 4/5.</p>
+                        
+                        <div class="download-meta">
+                            <div class="meta-item">
+                                <span class="meta-label">Architecture</span>
+                                <span class="meta-value mono">x86_64 / aarch64</span>
+                            </div>
+                            <div class="meta-item">
+                                <span class="meta-label">Size</span>
+                                <span class="meta-value mono" id="gamingImgSize">~</span>
+                            </div>
+                            <div class="meta-item">
+                                <span class="meta-label">Compression</span>
+                                <span class="meta-value mono">zstd</span>
+                            </div>
+                        </div>
+                        
+                        <button class="btn btn-primary download-btn" data-url="https://github.com/retro-os/retro_os/releases/download/v0.1.0/retro-os-0.1.0-gaming-x86_64.img.zst" data-filename="retro-os-0.1.0-gaming-x86_64.img.zst" data-type="img-gaming">
+                            <span class="btn-text">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                                Download Gaming IMG
+                            </span>
+                            <span class="spinner"></span>
+                        </button>
+                    </article>
+                </div>
+            </div>
+        </section>
+        
+        <!-- Verification -->
+        <section id="verify" class="verification">
+            <div class="container">
+                <div class="section-header">
+                    <span class="section-label">Verification</span>
+                    <h2 class="section-title">Verify Your Download</h2>
+                    <p class="section-description">Always verify checksums and signatures before installation</p>
+                </div>
+                
+                <div class="verify-grid">
+                    <article class="verify-card">
+                        <div class="verify-title">SHA256 (ISO)</div>
+                        <div class="verify-value mono" id="sha256Iso">Loading...</div>
+                    </article>
+                    <article class="verify-card">
+                        <div class="verify-title">BLAKE3 (ISO)</div>
+                        <div class="verify-value mono" id="blake3Iso">Loading...</div>
+                    </article>
+                    <article class="verify-card">
+                        <div class="verify-title">SHA256 (IMG)</div>
+                        <div class="verify-value mono" id="sha256Img">Loading...</div>
+                    </article>
+                    <article class="verify-card">
+                        <div class="verify-title">BLAKE3 (IMG)</div>
+                        <div class="verify-value mono" id="blake3Img">Loading...</div>
+                    </article>
+                    <article class="verify-card">
+                        <div class="verify-title">SHA256 (Gaming ISO)</div>
+                        <div class="verify-value mono" id="sha256GamingIso">Loading...</div>
+                    </article>
+                    <article class="verify-card">
+                        <div class="verify-title">BLAKE3 (Gaming ISO)</div>
+                        <div class="verify-value mono" id="blake3GamingIso">Loading...</div>
+                    </article>
+                    <article class="verify-card">
+                        <div class="verify-title">SHA256 (Gaming IMG)</div>
+                        <div class="verify-value mono" id="sha256GamingImg">Loading...</div>
+                    </article>
+                    <article class="verify-card">
+                        <div class="verify-title">BLAKE3 (Gaming IMG)</div>
+                        <div class="verify-value mono" id="blake3GamingImg">Loading...</div>
+                    </article>
+                </div>
+                
+                <div style="margin-top: 2rem; text-align: center;">
+                    <button class="btn btn-secondary" onclick="verifyChecksums()">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                        Verify with Cosign/Sigstore
+                    </button>
+                </div>
+            </div>
+        </section>
+        
+        <!-- Install Commands -->
+        <section id="install" class="install-section">
+            <div class="container">
+                <div class="section-header">
+                    <span class="section-label">Installation</span>
+                    <h2 class="section-title">Quick Install Commands</h2>
+                    <p class="section-description">Write to USB, verify, and boot</p>
+                </div>
+                
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-dot red"></span>
+                        <span class="code-dot yellow"></span>
+                        <span class="code-dot green"></span>
+                        <span class="mono">terminal</span>
+                        <button class="copy-btn" data-target="#cmd-usb" onclick="copyCode(this, '#cmd-usb')">Copy</button>
+                    </div>
+                    <div class="code-content" id="cmd-usb">
+                        <pre><span class="comment"># Write ISO to USB (replace /dev/sdX with your USB device)</span>
+<span class="command">sudo dd</span> <span class="arg">if=retro-os-0.1.0-x86_64.iso</span> <span class="arg">of=/dev/sdX</span> <span class="arg">bs=4M</span> <span class="arg">status=progress</span> <span class="arg">conv=fsync</span>
+<span class="command">sync</span>
+
+<span class="comment"># Or use the IMG for direct disk write</span>
+<span class="command">zstd -d</span> <span class="arg">retro-os-0.1.0-x86_64.img.zst</span> <span class="arg">-c</span> <span class="arg">| sudo dd of=/dev/sdX bs=4M status=progress conv=fsync</span></pre>
+                    </div>
+                </div>
+                
+                <div class="code-block" style="margin-top: 1.5rem;">
+                    <div class="code-header">
+                        <span class="code-dot red"></span>
+                        <span class="code-dot yellow"></span>
+                        <span class="code-dot green"></span>
+                        <span class="mono">terminal</span>
+                        <button class="copy-btn" data-target="#cmd-verify" onclick="copyCode(this, '#cmd-verify')">Copy</button>
+                    </div>
+                    <div class="code-content" id="cmd-verify">
+                        <pre><span class="comment"># Verify SHA256 checksum</span>
+<span class="command">sha256sum</span> <span class="arg">retro-os-0.1.0-x86_64.iso</span>
+<span class="comment"># Compare with: <span id="displaySha256">...</span></span>
+
+<span class="comment"># Verify BLAKE3 checksum</span>
+<span class="command">b3sum</span> <span class="arg">retro-os-0.1.0-x86_64.iso</span>
+<span class="comment"># Compare with: <span id="displayBlake3">...</span></span>
+
+<span class="comment"># Verify GPG signature</span>
+<span class="command">gpg --verify</span> <span class="arg">retro-os-0.1.0-x86_64.iso.sig</span> <span class="arg">retro-os-0.1.0-x86_64.iso</span></pre>
+                    </div>
+                </div>
+                
+                <div class="code-block" style="margin-top: 1.5rem;">
+                    <div class="code-header">
+                        <span class="code-dot red"></span>
+                        <span class="code-dot yellow"></span>
+                        <span class="code-dot green"></span>
+                        <span class="mono">terminal</span>
+                        <button class="copy-btn" data-target="#cmd-install" onclick="copyCode(this, '#cmd-install')">Copy</button>
+                    </div>
+                    <div class="code-content" id="cmd-install">
+                        <pre><span class="comment"># Boot from USB, then run installer</span>
+<span class="command">rustinx-install install /dev/sda</span> <span class="arg">--profile desktop</span>
+
+<span class="comment"># Or use the TUI</span>
+<span class="command">rustinx-install tui</span>
+
+<span class="comment"># Build custom ISO</span>
+<span class="command">rustinx-install iso</span> <span class="arg">--profile developer</span> <span class="arg">-o custom.iso</span></pre>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <!-- Profiles -->
+        <section class="features" style="padding-top: 4rem;">
+            <div class="container">
+                <div class="section-header">
+                    <span class="section-label">Profiles</span>
+                    <h2 class="section-title">Installation Profiles</h2>
+                    <p class="section-description">Pre-configured setups for different use cases</p>
+                </div>
+                
+                <div class="features-grid">
+                    <article class="feature-card">
+                        <div class="feature-icon" style="background: rgba(77, 148, 214, 0.2); color: var(--accent);">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 12.21 3 7 7 0 0 0 3 12.79"/></svg>
+                        </div>
+                        <h3 class="feature-title">Minimal</h3>
+                        <p class="feature-desc">Base system only (~150MB). No GUI, no extra packages. Perfect for servers, containers, or custom builds.</p>
+                        <div style="margin-top: 1rem; font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; color: var(--accent);">
+                            rustinx-install iso --profile minimal
+                        </div>
+                    </article>
+                    
+                    <article class="feature-card">
+                        <div class="feature-icon" style="background: rgba(166, 227, 161, 0.2); color: var(--green);">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>
+                        </div>
+                        <h3 class="feature-title">Desktop <span style="font-weight: 400; color: var(--accent);">(Default)</span></h3>
+                        <p class="feature-desc">Full desktop with Chrome, Firefox, 30+ minigames, notes (Obsidian/Joplin), GIMP, Inkscape, MPV, VLC, File Roller, 50+ apps. ~450MB ISO.</p>
+                        <div style="margin-top: 1rem; font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; color: var(--green);">
+                            rustinx-install iso --profile desktop
+                        </div>
+                    </article>
+                    
+                    <article class="feature-card">
+                        <div class="feature-icon" style="background: rgba(249, 226, 175, 0.2); color: var(--yellow);">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                        </div>
+                        <h3 class="feature-title">Developer</h3>
+                        <p class="feature-desc">Desktop + Rust, Go, Python, Node.js, Docker, Podman, VS Code, Vim, Neovim, Git, GitHub CLI. ~1.2GB ISO.</p>
+                        <div style="margin-top: 1rem; font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; color: var(--yellow);">
+                            rustinx-install iso --profile developer
+                        </div>
+                    </article>
+                    
+                    <article class="feature-card">
+                        <div class="feature-icon" style="background: rgba(243, 139, 168, 0.2); color: var(--red);">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+                        </div>
+                        <h3 class="feature-title">Gaming</h3>
+                        <p class="feature-desc">Desktop + Steam, Lutris, Wine/GE/Proton, Heroic, Bottles, RetroArch, PCSX2, Dolphin, Ryujinx. ~2GB ISO.</p>
+                        <div style="margin-top: 1rem; font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; color: var(--red);">
+                            rustinx-install iso --profile gaming
+                        </div>
+                    </article>
+                </div>
+            </div>
+        </section>
+    </main>
+    
+    <!-- Footer -->
+    <footer>
+        <div class="footer-content container">
+            <div class="footer-brand">
+                <a href="/" class="logo">
+                    <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <rect width="32" height="32" rx="8" fill="currentColor"/>
+                        <path d="M8 12h16M8 16h12M8 20h8" stroke="var(--base)" stroke-width="2.5" stroke-linecap="round"/>
+                    </svg>
+                    <span>Retro<span class="accent">OS</span></span>
+                </a>
+                <p class="footer-tagline">The lightest and fastest Linux distribution, built entirely in Rust. Back to the future of computing.</p>
+            </div>
+            
+            <div class="footer-links">
+                <h4>Resources</h4>
+                <ul>
+                    <li><a href="https://docs.retro-os.org" target="_blank" rel="noopener">Documentation</a></li>
+                    <li><a href="https://github.com/retro-os/retro_os/wiki" target="_blank" rel="noopener">Wiki</a></li>
+                    <li><a href="https://packages.retro-os.org" target="_blank" rel="noopener">Package Repository</a></li>
+                    <li><a href="https://github.com/retro-os/retro_os/releases" target="_blank" rel="noopener">Releases</a></li>
+                </ul>
+            </div>
+            
+            <div class="footer-links">
+                <h4>Community</h4>
+                <ul>
+                    <li><a href="https://discord.gg/retro-os" target="_blank" rel="noopener">Discord</a></li>
+                    <li><a href="https://matrix.to/#/#retro-os:matrix.org" target="_blank" rel="noopener">Matrix</a></li>
+                    <li><a href="https://github.com/retro-os/retro_os/discussions" target="_blank" rel="noopener">GitHub Discussions</a></li>
+                    <li><a href="https://reddit.com/r/retroos" target="_blank" rel="noopener">Reddit</a></li>
+                </ul>
+            </div>
+            
+            <div class="footer-links">
+                <h4>Development</h4>
+                <ul>
+                    <li><a href="https://github.com/retro-os/retro_os" target="_blank" rel="noopener">Source Code</a></li>
+                    <li><a href="https://github.com/retro-os/retro_os/issues" target="_blank" rel="noopener">Issue Tracker</a></li>
+                    <li><a href="https://github.com/retro-os/retro_os/pulls" target="_blank" rel="noopener">Pull Requests</a></li>
+                    <li><a href="https://github.com/retro-os/retro_os/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">Contributing</a></li>
+                </ul>
+            </div>
+        </div>
+        
+        <div class="footer-bottom container">
+            <p class="footer-copyright">© 2024 RetroOS Project. Licensed under MIT OR Apache-2.0.</p>
+            <div class="footer-social">
+                <a href="https://github.com/retro-os" target="_blank" rel="noopener" aria-label="GitHub">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.374 0 0 5.373 0 12c0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.305-.536-1.524.117-3.176 0 0 1.008-.322 3.301 1.23A11.509 11.509 0 0112 5.803c1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576C20.566 21.797 24 17.3 24 12c0-6.627-5.373-12-12-12z"/></svg>
+                </a>
+                <a href="https://discord.gg/retro-os" target="_blank" rel="noopener" aria-label="Discord">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.675 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.083.083 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 .633-1.313c.256-.736.183-1.545-.201-2.078a10.22 10.22 0 0 1-.037-.491 11.63 11.63 0 0 1 .131-.273.057.057 0 0 1 .065-.013c.283.094.567.21.869.316a.071.071 0 0 0 .072-.006 2.897 2.897 0 0 0 1.221-1.959.07.07 0 0 1 .079-.041c.35-.12.737-.095 1.053.074.378.2.64.53.74.922a.072.072 0 0 1-.014.118c-.594 2.245-1.91 4.246-3.86 5.662a.066.066 0 0 1-.078.003 52.6 52.6 0 0 1-3.105-.912.07.07 0 0 0-.079-.041 21.23 21.23 0 0 1-3.12-1.275.071.071 0 0 0-.112.018c-.593.6-.976 1.432-.998 2.287a.065.065 0 0 0 .013.083c2.05 1.407 4.426 1.923 6.693 1.527a.061.061 0 0 0 .046-.066c.597-2.247.586-4.613.246-6.737a.061.061 0 0 0-.05-.076 12.53 12.53 0 0 0-1.13-2.065.073.073 0 0 1-.016-.117c.185-.57.097-1.212-.298-1.696a.068.068 0 0 0-.073-.034 10.56 10.56 0 0 0-.711-.445.077.077 0 0 1-.014-.132c.097-.571.35-1.18.727-1.695.33-.45.747-.804 1.206-1.07a.067.067 0 0 1 .073-.01c2.227-.833 4.377-.999 6.452-.763a.069.069 0 0 1 .074.013 10.7 10.7 0 0 1 1.321.723c.18.17.298.398.358.645a.06.06 0 0 1-.028.09c-.966.63-1.794 1.33-2.41 2.124a.062.062 0 0 0 0 .083c.257.39.524.803.774 1.233a.062.062 0 0 1-.012.09 24.138 24.138 0 0 1-1.339 2.62.06.06 0 0 1-.066-.004 9.46 9.46 0 0 1-.831-.483.058.058 0 0 1-.017-.096c.357-.705.573-1.567.435-2.424a.057.057 0 0 0-.061-.062 14.376 14.376 0 0 0-3.282-.731.057.057 0 0 1-.028-.097c.231-.53.215-1.187-.096-1.678a.054.054 0 0 0-.079-.025 20.697 20.697 0 0 0-2.707.492.06.06 0 0 1-.058-.09c-.422-.692-1.083-1.195-1.849-1.48a.06.06 0 0 0-.084-.014 26.233 26.233 0 0 1-1.455.87.057.057 0 0 1-.07-.047 8.497 8.497 0 0 1-.69-1.07.055.055 0 0 0-.079-.033 7.54 7.54 0 0 0-.909-.3.055.055 0 0 1-.03-.09c.176-.627.06-1.337-.361-1.873a.052.052 0 0 0-.07-.033c-.883-.2-1.821-.08-2.602.357a.056.056 0 0 0-.04.081c.156.794.717 1.463 1.532 1.847a.057.057 0 0 1 .013.086c-.735.642-1.787 1.195-3.077 1.559a.052.052 0 0 1-.06-.008c-.083-.216-.25-.5-.491-.758a.051.051 0 0 0-.071-.02l-.007-.003a.053.053 0 0 0-.049.012 30.39 30.39 0 0 1-2.167.834.052.052 0 0 1-.057-.07c-.042-.302-.097-.644-.15-.972a.049.049 0 0 1 .015-.07 5.06 5.06 0 0 1 .373-.759.05.05 0 0 0 .02-.065c-.36-.456-.922-.743-1.531-.793a.05.05 0 0 0-.063.01c-.584.044-1.17.257-1.681.625a.053.053 0 0 1-.056-.032 5.69 5.69 0 0 0-.467-.372.047.047 0 0 1-.004-.074c.134-.262.273-.575.407-.885a.049.049 0 0 0 .018-.06c-.549-.773-1.057-1.76-1.44-2.917a.055.055 0 0 0-.068-.054 10.15 10.15 0 0 1-2.724.372.05.05 0 0 1-.051-.084c-.117-.531-.02-1.13.282-1.56a.052.052 0 0 1 .063-.04 5.76 5.76 0 0 1 .94-.62.05.05 0 0 0 .044-.063c-.042-.275-.132-.567-.262-.847a.047.047 0 0 1 .016-.06 18.816 18.816 0 0 0-.434-1.005.048.048 0 0 0-.06-.017c-.52-.168-1.042-.234-1.541-.234-.497 0-1.02.066-1.518.231a.047.047 0 0 0-.058.026 5.7 5.7 0 0 0-.993.736.045.045 0 0 1-.06-.02 2.86 2.86 0 0 1-.48-.808.043.043 0 0 0-.056-.035 11.26 11.26 0 0 0-.784-.528.046.046 0 0 1-.014-.073c.083-.306.188-.626.298-.938a.04.04 0 0 0-.01-.06 18.816 18.816 0 0 0-.434-1.005.048.048 0 0 0-.06-.017c-.52-.168-1.042-.234-1.541-.234-.497 0-1.02.066-1.518.231a.047.047 0 0 0-.058.026 5.7 5.7 0 0 0-.993.736.045.045 0 0 1-.06-.02 2.86 2.86 0 0 1-.48-.808.043.043 0 0 0-.056-.035 11.26 11.26 0 0 0-.784-.528.046.046 0 0 1-.014-.073c.083-.306.188-.626.298-.938a.04.04 0 0 0-.01-.06"/></svg>
+                </a>
+                <a href="https://matrix.to/#/#retro-os:matrix.org" target="_blank" rel="noopener" aria-label="Matrix">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M21.5 4.5h-17c-.828 0-1.5.672-1.5 1.5v11c0 .828.672 1.5 1.5 1.5h17c.828 0 1.5-.672 1.5-1.5v-11c0-.828-.672-1.5-1.5-1.5zm-11 6h3v3h-3v-3zm0 4h3v3h-3v-3zm4-4h3v3h-3v-3zm0 4h3v3h-3v-3zm4-4h3v3h-3v-3zm0 4h3v3h-3v-3z"/></svg>
+                </a>
+                <a href="https://twitter.com/retro_os" target="_blank" rel="noopener" aria-label="Twitter">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M23 3a10.9 10.9 0 0 1-3.14 1.53 4.48 4.48 0 0 0-7.86 3v1A10.66 10.66 0 0 1 3 4s-4 9 5 13a11.64 11.64 0 0 1-7 2c9 5 20 0 20-11.5a4.5 4.5 0 0 0-.08-.83A7.72 7.72 0 0 0 23 3z"/></svg>
+                </a>
+            </div>
+        </div>
+    </footer>
+    
+    <script>
+        // Configuration
+        const RELEASE_INFO = {
+            version: '0.1.0',
+            iso: {
+                url: 'https://github.com/retro-os/retro_os/releases/download/v0.1.0/retro-os-0.1.0-x86_64.iso',
+                size: '450 MB',
+                sha256: 'a1b2c3d4e5f6...',
+                blake3: 'f6e5d4c3b2a1...'
+            },
+            img: {
+                url: 'https://github.com/retro-os/retro_os/releases/download/v0.1.0/retro-os-0.1.0-x86_64.img.zst',
+                size: '420 MB (compressed)',
+                sha256: 'f1e2d3c4b5a6...',
+                blake3: '1a2b3c4d5e6f...'
+            },
+            netboot: {
+                url: 'https://github.com/retro-os/retro_os/releases/download/v0.1.0/netboot.tar.gz',
+                size: '52 MB'
+            },
+            gaming: {
+                iso: {
+                    url: 'https://github.com/retro-os/retro_os/releases/download/v0.1.0/retro-os-0.1.0-gaming-x86_64.iso',
+                    size: '2.1 GB',
+                    sha256: 'g1a2m3i4n5g6...',
+                    blake3: 'i6n5g4a3m2i1...'
+                },
+                img: {
+                    url: 'https://github.com/retro-os/retro_os/releases/download/v0.1.0/retro-os-0.1.0-gaming-x86_64.img.zst',
+                    size: '1.9 GB (compressed)',
+                    sha256: 'g1a2m3i4n5g6...',
+                    blake3: 'i6n5g4a3m2i1...'
+                }
+            }
+        };
+        
+        // DOM Elements
+        const toastContainer = document.getElementById('toastContainer');
+        
+        // Initialize on load
+        document.addEventListener('DOMContentLoaded', () => {
+            updateStats();
+            updateDownloadInfo();
+            updateVerificationHashes();
+            setupDownloadButtons();
+            setupCopyButtons();
+            animateStats();
+        });
+        
+        // Update hero stats
+        function updateStats() {
+            document.getElementById('statSize').textContent = '312 MB';
+            document.getElementById('statBoot').textContent = '< 3s';
+            document.getElementById('statRam').textContent = '~95 MB';
+            document.getElementById('statPkgs').textContent = '1,200+';
+        }
+        
+        // Update download card info
+        function updateDownloadInfo() {
+            document.getElementById('isoSize').textContent = RELEASE_INFO.iso.size;
+            document.getElementById('isoVersion').textContent = RELEASE_INFO.version;
+            document.getElementById('imgSize').textContent = RELEASE_INFO.img.size;
+            document.getElementById('netSize').textContent = RELEASE_INFO.netboot.size;
+            document.getElementById('gamingIsoSize').textContent = RELEASE_INFO.gaming.iso.size;
+            document.getElementById('gamingIsoVersion').textContent = RELEASE_INFO.version;
+            document.getElementById('gamingImgSize').textContent = RELEASE_INFO.gaming.img.size;
+        }
+        
+        // Update verification hashes
+        function updateVerificationHashes() {
+            document.getElementById('sha256Iso').textContent = RELEASE_INFO.iso.sha256;
+            document.getElementById('blake3Iso').textContent = RELEASE_INFO.iso.blake3;
+            document.getElementById('sha256Img').textContent = RELEASE_INFO.img.sha256;
+            document.getElementById('blake3Img').textContent = RELEASE_INFO.img.blake3;
+            document.getElementById('sha256GamingIso').textContent = RELEASE_INFO.gaming.iso.sha256;
+            document.getElementById('blake3GamingIso').textContent = RELEASE_INFO.gaming.iso.blake3;
+            document.getElementById('sha256GamingImg').textContent = RELEASE_INFO.gaming.img.sha256;
+            document.getElementById('blake3GamingImg').textContent = RELEASE_INFO.gaming.img.blake3;
+            document.getElementById('displaySha256').textContent = RELEASE_INFO.iso.sha256;
+            document.getElementById('displayBlake3').textContent = RELEASE_INFO.iso.blake3;
+        }
+        
+        // Animate stat numbers
+        function animateStats() {
+            const stats = document.querySelectorAll('.stat-value');
+            stats.forEach(stat => {
+                const target = stat.textContent;
+                if (target.includes('MB') || target.includes('s')) return;
+                animateValue(stat, 0, parseInt(target.replace(',', '')), 1500);
+            });
+        }
+        
+        function animateValue(element, start, end, duration) {
+            const range = end - start;
+            const startTime = performance.now();
+            
+            function update(currentTime) {
+                const elapsed = currentTime - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                const eased = 1 - Math.pow(1 - progress, 3);
+                const current = Math.floor(start + range * eased);
+                element.textContent = current.toLocaleString() + '+';
+                if (progress < 1) {
+                    requestAnimationFrame(update);
+                }
+            }
+            
+            requestAnimationFrame(update);
+        }
+        
+        // Setup download buttons
+        function setupDownloadButtons() {
+            document.querySelectorAll('.download-btn').forEach(btn => {
+                btn.addEventListener('click', async (e) => {
+                    e.preventDefault();
+                    const url = btn.dataset.url;
+                    const filename = btn.dataset.filename;
+                    const type = btn.dataset.type;
+                    
+                    if (!url) {
+                        showToast('Download link not available yet', 'error');
+                        return;
+                    }
+                    
+                    btn.classList.add('loading');
+                    
+                    try {
+                        // For direct GitHub releases, just redirect
+                        window.open(url, '_blank');
+                        showToast(`Starting ${type.toUpperCase()} download...`, 'success');
+                    } catch (err) {
+                        showToast('Download failed: ' + err.message, 'error');
+                    } finally {
+                        btn.classList.remove('loading');
+                    }
+                });
+            });
+        }
+        
+        // Setup copy buttons
+        function setupCopyButtons() {
+            // Already handled by inline onclick
+        }
+        
+        // Copy code to clipboard
+        function copyCode(button, targetId) {
+            const codeBlock = document.querySelector(targetId + ' pre');
+            if (!codeBlock) return;
+            
+            const text = codeBlock.innerText;
+            navigator.clipboard.writeText(text).then(() => {
+                button.textContent = 'Copied!';
+                button.classList.add('copied');
+                showToast('Copied to clipboard', 'success');
+                setTimeout(() => {
+                    button.textContent = 'Copy';
+                    button.classList.remove('copied');
+                }, 2000);
+            }).catch(() => {
+                showToast('Failed to copy', 'error');
+            });
+        }
+        
+        // Show toast notification
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            
+            const icons = {
+                success: '<svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>',
+                error: '<svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>',
+                info: '<svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>'
+            };
+            
+            toast.innerHTML = `
+                ${icons[type] || icons.info}
+                <span class="toast-message">${message}</span>
+                <button class="toast-close" onclick="this.parentElement.remove()">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
+            `;
+            
+            toastContainer.appendChild(toast);
+            
+            // Auto remove after 5 seconds
+            setTimeout(() => {
+                if (toast.parentElement) {
+                    toast.style.animation = 'slideIn 0.3s ease reverse';
+                    setTimeout(() => toast.remove(), 300);
+                }
+            }, 5000);
+        }
+        
+        // Verify checksums (placeholder for Cosign integration)
+        function verifyChecksums() {
+            showToast('Opening Cosign verification...', 'info');
+            // In real implementation, this would use Cosign CLI or web-based verification
+            window.open('https://github.com/sigstore/cosign', '_blank');
+        }
+        
+        // Smooth scroll for anchor links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function(e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            });
+        });
+        
+        // Intersection Observer for animations
+        const observerOptions = {
+            threshold: 0.1,
+            rootMargin: '0px 0px -50px 0px'
+        };
+        
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.style.opacity = '1';
+                    entry.target.style.transform = 'translateY(0)';
+                }
+            });
+        }, observerOptions);
+        
+        // Observe feature cards, download cards, etc.
+        document.querySelectorAll('.feature-card, .download-card, .screenshot-card, .verify-card').forEach(el => {
+            el.style.opacity = '0';
+            el.style.transform = 'translateY(20px)';
+            el.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
+            observer.observe(el);
+        });
+        
+        // Keyboard navigation
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                // Close any open toasts
+                document.querySelectorAll('.toast').forEach(t => t.remove());
+            }
+        });
+        
+        // Performance: Lazy load images
+        if ('IntersectionObserver' in window) {
+            const imageObserver = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        const img = entry.target;
+                        if (img.dataset.src) {
+                            img.src = img.dataset.src;
+                            img.removeAttribute('data-src');
+                        }
+                        imageObserver.unobserve(img);
+                    }
+                });
+            });
+            
+            document.querySelectorAll('img[data-src]').forEach(img => imageObserver.observe(img));
+        }
+    </script>
+</body>
+</html>

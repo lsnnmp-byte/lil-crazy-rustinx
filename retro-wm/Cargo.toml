@@ -1,0 +1,53 @@
+[package]
+name = "retro-wm"
+version = "0.1.0"
+edition = "2021"
+description = "RetroOS Wayland Compositor & Desktop Shell"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+# Workspace deps
+tokio = { workspace = true, features = ["full", "tracing"] }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+toml = { workspace = true }
+clap = { workspace = true, features = ["derive", "env"] }
+uuid = { workspace = true, features = ["serde", "v4", "v7"] }
+calloop = { workspace = true, features = ["ping"] }
+smithay = { workspace = true }
+wayland-server = { workspace = true }
+wayland-client = { workspace = true }
+wayland-protocols = { workspace = true }
+nix = { workspace = true }
+rustix = { workspace = true }
+libc = { workspace = true }
+cosmic-text = { workspace = true }
+image = { workspace = true }
+tiny-skia = { workspace = true }
+tiny-skia-path = { workspace = true }
+directories = { workspace = true }
+config = { workspace = true }
+futures = { workspace = true }
+async-trait = { workspace = true }
+once_cell = { workspace = true }
+parking_lot = { workspace = true }
+crossbeam = { workspace = true }
+smithay-clipboard = { workspace = true }
+smithay-toolkit = { workspace = true, features = ["smithay"] }
+dbus = { workspace = true, features = ["tokio1"] }
+systemd = { workspace = true, features = ["derive"] }
+
+# WM specific
+smithay-window = { version = "0.2", features = ["smithay"] } # Window management helpers
+patchwork = "0.3" # CSS-like styling for widgets
+
+# Wallpaper / System stats
+sysinfo = { workspace = true }
+fastrand = { workspace = true }
+
+[build-dependencies]
+wayland-scanner = "0.33"

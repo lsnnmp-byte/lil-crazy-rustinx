@@ -1,0 +1,71 @@
+[package]
+name = "retro-install"
+version = "0.1.0"
+edition = "2021"
+description = "RetroOS Installer - ISO builder and graphical installer (rustinx-install)"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+# Workspace deps
+tokio = { workspace = true, features = ["full", "tracing"] }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+toml = { workspace = true }
+clap = { workspace = true, features = ["derive", "env"] }
+uuid = { workspace = true, features = ["serde", "v4", "v7"] }
+directories = { workspace = true }
+config = { workspace = true }
+futures = { workspace = true }
+async-trait = { workspace = true }
+once_cell = { workspace = true }
+parking_lot = { workspace = true }
+crossbeam = { workspace = true }
+nix = { workspace = true }
+rustix = { workspace = true }
+libc = { workspace = true }
+tar = { workspace = true }
+flate2 = { workspace = true }
+zstd = { workspace = true }
+xz2 = { workspace = true }
+blake3 = { workspace = true }
+sha2 = { workspace = true }
+walkdir = "2.5"
+fs_extra = "1.3"
+tempfile = "3.10"
+
+# Boot/ISO
+bootloader = { workspace = true }
+uefi = { workspace = true }
+goblin = { workspace = true }
+object = { workspace = true }
+xmas-elf = { workspace = true }
+limine = "0.7" # Modern bootloader
+mbrman = "0.3"
+
+# Filesystem
+btrfs = "0.1"
+ext4 = "0.1"
+fuse3 = "0.3"
+
+# Crypto
+ring = { workspace = true }
+ed25519-dalek = { workspace = true }
+age = { workspace = true }
+
+# Wallpaper generation
+image = { workspace = true }
+fastrand = { workspace = true }
+
+# GUI (for graphical installer)
+egui = { version = "0.28", features = ["wgpu", "winit", "accesskit"] }
+eframe = { version = "0.28", features = ["wgpu", "winit", "accesskit"] }
+winit = { version = "0.29", features = ["serde"] }
+wgpu = { version = "0.19", features = ["serde"] }
+
+# System
+systemd = { workspace = true, features = ["derive"] }
+dbus = { workspace = true, features = ["tokio1"] }
